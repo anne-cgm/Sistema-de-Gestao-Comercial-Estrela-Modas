@@ -31,8 +31,32 @@ class ClienteForm(forms.ModelForm):
             }),
         }
 
-# Associa pagamentos diretamente à venda, permitindo o cálculo correto do saldo devedor e da situação do débito.
+# Formulário para registrar pagamentos de dívidas de clientes, incluindo a opção de utilizar crédito da loja.
 class PagamentoDebitoForm(forms.ModelForm):
+    valor_credito = forms.DecimalField(
+        label='Valor utilizado do crédito da loja',
+        required=False,
+        initial=Decimal('0.00'),
+        min_value=Decimal('0.00'),
+        max_digits=10,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'class': 'input',
+            'min': '0.00',
+            'step': '0.01',
+        })
+    )
+
+    forma_pagamento_restante = forms.ChoiceField(
+        label='Forma de pagamento',
+        required=False,
+        choices=[
+            ('', 'Selecione uma forma de pagamento'),
+            *PagamentoDebito.FormaPagamento.choices,
+        ],
+        widget=forms.Select(attrs={'class': 'select'}),
+    )
+
     class Meta:
         model = PagamentoDebito
         fields = ['venda', 'valor', 'observacoes']
@@ -83,11 +107,14 @@ class PagamentoDebitoForm(forms.ModelForm):
             f'{data_venda_local:%d/%m/%Y %H:%M} - '
             f'Saldo: R$ {venda.saldo_devedor:.2f}'
         )
-
+    # Valida os dados do formulário, garantindo que o pagamento seja compatível com a dívida selecionada e que o crédito utilizado não exceda o saldo disponível do cliente.
     def clean(self):
         dados = super().clean()
         venda = dados.get('venda')
         valor = dados.get('valor')
+        valor_credito = dados.get('valor_credito') or Decimal('0.00')
+        forma_pagamento = dados.get('forma_pagamento_restante')
+
         if venda and valor:
             if venda.forma_pagamento != Venda.FormaPagamento.FIADO:
                 self.add_error('venda', 'Selecione uma venda fiada.')
@@ -95,4 +122,31 @@ class PagamentoDebitoForm(forms.ModelForm):
                 self.add_error('venda', 'Essa dívida já está quitada.')
             elif valor > venda.saldo_devedor:
                 self.add_error('valor', 'O pagamento não pode ser maior que o saldo dessa dívida.')
+
+            if valor_credito > valor:
+                self.add_error(
+                    'valor_credito',
+                    'O crédito utilizado não pode ser maior que o pagamento total.',
+                )
+
+            if valor_credito > 0:
+                if not venda.cliente:
+                    self.add_error(
+                        'valor_credito',
+                        'Não é possível utilizar crédito sem um cliente associado à venda.',
+                    )
+                elif valor_credito > venda.cliente.saldo_credito:
+                    self.add_error(
+                        'valor_credito',
+                        'O cliente não possui crédito suficiente.',
+                    )
+
+            valor_restante = valor - valor_credito
+
+            if valor_restante > 0 and not forma_pagamento:
+                self.add_error(
+                    'forma_pagamento_restante',
+                    'Selecione uma forma de pagamento para o valor restante.',
+                )
+
         return dados

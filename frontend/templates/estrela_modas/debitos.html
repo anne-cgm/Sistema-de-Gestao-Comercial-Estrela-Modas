@@ -1387,12 +1387,19 @@
               </label>
             </div>
             
-            <!-- FUTURO: implementar utilização de crédito da loja
-            como forma de pagamento, com integração ao banco de dados. -->
+            <div class="debt-form-grid">
+              <label>
+                <span class="form-label">{{ form.valor_credito.label }}</span>
+                {{ form.valor_credito }}
+                {{ form.valor_credito.errors }}
+              </label>
+              <label>
+                <span class="form-label">{{ form.forma_pagamento_restante.label }}</span>
+                {{ form.forma_pagamento_restante }}
+                {{ form.forma_pagamento_restante.errors }}
+              </label>
+            </div>
 
-            <!-- FUTURO: exibir o crédito disponível do cliente selecionado. -->
-
-            <p class="credit-payment-hint" data-credito-disponivel hidden></p>
             <label>
               <span class="form-label">Observações</span>
               {{ form.observacoes }}

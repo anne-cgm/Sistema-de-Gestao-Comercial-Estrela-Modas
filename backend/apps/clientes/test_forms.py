@@ -3,7 +3,7 @@ from django.test import TestCase
 from apps.clientes.forms import ClienteForm
 from apps.clientes.models import Cliente
 from apps.clientes.forms import PagamentoDebitoForm
-from apps.clientes.models import PagamentoDebito
+from apps.clientes.models import MovimentacaoCredito, PagamentoDebito
 from apps.produtos.forms import ProdutoForm
 from apps.trocas.forms import TrocaForm
 from apps.vendas.forms import ItemVendaForm
@@ -50,15 +50,24 @@ class PagamentoDebitoFormTests(TestCase):
         self.assertEqual(PagamentoDebitoForm().fields['venda'].empty_label, 'Selecione uma dívida')
 
         form_troca = TrocaForm()
-        self.assertEqual(form_troca.fields['venda'].empty_label, 'Selecione uma venda (opcional)')
+        self.assertEqual(form_troca.fields['venda'].empty_label, 'Selecione uma venda')
+        self.assertTrue(form_troca.fields['venda'].required)
         self.assertEqual(form_troca.fields['produto_devolvido'].empty_label, 'Selecione o produto devolvido')
         self.assertEqual(form_troca.fields['produto_entregue'].empty_label, 'Selecione o produto entregue')
 
     # Método auxiliar para criar um formulário de pagamento de débito com os dados fornecidos. Evitar repetir a montagem do formulário em todos os testes.
-    def criar_formulario(self, venda, valor):
+    def criar_formulario(
+        self,
+        venda,
+        valor,
+        valor_credito=Decimal('0.00'),
+        forma_pagamento_restante='pix',
+    ):
         return PagamentoDebitoForm(data={
             'venda': venda.id,
             'valor': str(valor), # str serve para converter o valor decimal em string, pois o formulário espera uma string para o campo de valor.
+            'valor_credito': str(valor_credito),
+            'forma_pagamento_restante': forma_pagamento_restante,
             'observacoes': 'Pagamento de teste'
         })
     
@@ -69,7 +78,34 @@ class PagamentoDebitoFormTests(TestCase):
         )
 
         # self.assertTrue(form.is_valid()) serve para verificar se o formulário é válido. Se o formulário não for válido, o teste falha.
-        self.assertTrue(form.is_valid())
+        self.assertTrue(form.is_valid(), form.errors) # Adicionando form.errors para exibir os erros do formulário caso o teste falhe, facilitando a depuração.   
+
+    def test_aceita_pagamento_integral_com_credito_disponivel(self):
+        MovimentacaoCredito.objects.create(
+            cliente=self.cliente,
+            tipo=MovimentacaoCredito.Tipo.GERADO,
+            valor=Decimal('40.00'),
+            saldo_apos=Decimal('40.00'),
+        )
+
+        form = self.criar_formulario(
+            self.venda_fiada,
+            Decimal('40.00'),
+            valor_credito=Decimal('40.00'),
+            forma_pagamento_restante='',
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_rejeita_credito_maior_que_saldo_disponivel(self):
+        form = self.criar_formulario(
+            self.venda_fiada,
+            Decimal('40.00'),
+            valor_credito=Decimal('10.00'),
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('valor_credito', form.errors)
 
     def test_rejeita_venda_que_nao_e_fiada(self):
         form = self.criar_formulario(
