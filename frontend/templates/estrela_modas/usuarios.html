@@ -1169,21 +1169,6 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
       }
-      .recovery-code-panel {
-        display: grid;
-        gap: 10px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: #fbf8f1;
-        padding: 13px;
-      }
-      .recovery-code-panel[hidden],
-      .recovery-code-result[hidden] { display: none; }
-      .recovery-code-status,
-      .recovery-code-help { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
-      .recovery-code-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-      .recovery-code-result input { font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: .08em; }
-      .recovery-code-result .button { width: auto; min-height: 44px; padding: 9px 12px; }
       .permission-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
@@ -1395,6 +1380,7 @@
       }
           a, a:hover, a:focus, a:active { text-decoration: none; }
     </style>
+    <link rel="stylesheet" href="{% static 'estrela_modas/password-toggle.css' %}" />
   </head>
   <body>
     <main class="phone">
@@ -1507,16 +1493,6 @@
               </label>
             </div>
 
-            <section class="recovery-code-panel" data-painel-codigo hidden aria-label="Código de recuperação">
-              <p class="recovery-code-status" data-status-codigo role="status" aria-live="polite"></p>
-              <p class="recovery-code-help">O código expira em 24 horas e só é mostrado uma vez. Se for perdido, gere outro para substituir o anterior.</p>
-              <button class="button button--outline button--small" type="button" data-gerar-codigo>Gerar código</button>
-              <div class="recovery-code-result" data-codigo-gerado hidden>
-                <input class="input" type="text" aria-label="Novo código de recuperação" data-valor-codigo readonly />
-                <button class="button" type="button" data-copiar-codigo>Copiar</button>
-              </div>
-            </section>
-
             <div class="user-form-actions">
               <button class="button button--danger" type="button" data-excluir-usuario hidden>Excluir usuário</button>
               <button class="button button--outline" type="button" data-cancelar-usuario>Cancelar</button>
@@ -1542,6 +1518,7 @@
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-link nav-exit" type="submit" data-sair style="width:100%;border-right:0;border-bottom:0;border-left:0;background:transparent;text-align:left;">Sair da sessão</button></form>
       </nav>
     </main>
+    <script type="module" src="{% static 'estrela_modas/password-toggle.js' %}"></script>
     <script type="module" src="{% static 'estrela_modas/usuarios.js' %}"></script>
   </body>
 </html>

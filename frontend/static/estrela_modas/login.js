@@ -20,6 +20,27 @@ export default function iniciarLogin() {
   let emailRecuperacao = ''
   let codigoRecuperacao = ''
 
+  async function enviarJson(url, dados) {
+    const resposta = await fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name="csrfmiddlewaretoken"]')?.value,
+      },
+      body: JSON.stringify(dados),
+    })
+
+    const resultado = await resposta.json()
+
+    if (!resposta.ok) {
+      throw new Error(resultado.erro || 'Não foi possível concluir a solicitação.')
+    }
+
+    return resultado
+  }
+
   function exibirEtapa(etapa) {
     if (!etapaEmail || !etapaCodigo || !etapaSenha) return
 
@@ -59,18 +80,57 @@ export default function iniciarLogin() {
 
   dialogoRecuperacao?.addEventListener('close', reiniciarRecuperacao)
 
-  formularioEmail?.addEventListener('submit', evento => {
+  formularioEmail?.addEventListener('submit', async evento => {
     evento.preventDefault()
-    emailRecuperacao = formularioEmail.elements.email.value.trim()
-    exibirResultado('Agora informe o código de recuperação que recebeu do administrador.')
-    if (etapaCodigo) exibirEtapa(etapaCodigo)
+
+    const email = formularioEmail.elements.email.value.trim()
+    const botaoEnviar = formularioEmail.querySelector('[type="submit"]')
+
+    botaoEnviar.disabled = true
+
+    try {
+      const dados = await enviarJson(
+        dialogoRecuperacao.dataset.urlSolicitar,
+        { email },
+      )
+
+      emailRecuperacao = email
+
+      exibirResultado(dados.mensagem)
+      if (etapaCodigo) exibirEtapa(etapaCodigo)
+    } catch (erro) {
+      exibirResultado(erro.message)
+    } finally {
+      botaoEnviar.disabled = false
+    }
   })
 
-  formularioCodigo?.addEventListener('submit', evento => {
+  formularioCodigo?.addEventListener('submit', async evento => {
     evento.preventDefault()
-    codigoRecuperacao = formularioCodigo.elements.codigo.value.trim()
-    exibirResultado('Informe e confirme sua nova senha para concluir a recuperação.')
-    if (etapaSenha) exibirEtapa(etapaSenha)
+
+    const codigo = formularioCodigo.elements.codigo.value.trim()
+    const botaoEnviar = formularioCodigo.querySelector('[type="submit"]')
+
+    botaoEnviar.disabled = true
+
+    try {
+      await enviarJson(
+        dialogoRecuperacao.dataset.urlValidar,
+        {
+          email: emailRecuperacao,
+          codigo,
+        },
+      )
+
+      codigoRecuperacao = codigo
+
+      exibirResultado('Código validado! Agora informe sua nova senha.')
+      if (etapaSenha) exibirEtapa(etapaSenha)
+    } catch (erro) {
+      exibirResultado(erro.message)
+    } finally {
+      botaoEnviar.disabled = false
+    }
   })
 
   formularioSenha?.addEventListener('submit', async evento => {

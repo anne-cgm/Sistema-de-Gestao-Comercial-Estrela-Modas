@@ -1,10 +1,14 @@
 import json
 import re
 import secrets
+import logging
+import hashlib
+from django.core.mail import send_mail
 from functools import wraps
 from datetime import timedelta
 
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.cache import cache
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -17,6 +21,42 @@ from django.views.decorators.http import require_http_methods
 from .models import ConfiguracaoPermissoesFuncionarios, Usuario
 from .permissoes import PAGINAS_PERMITIDAS, PERMISSOES_DISPONIVEIS, permissoes_ativas_do_funcionario
 
+logger = logging.getLogger(__name__)
+
+def _chave_rate_limit(acao, identificador):
+    """Gera uma chave sem armazenar o e-mail diretamente no cache."""
+    identificador_hash = hashlib.sha256(
+        identificador.encode('utf-8')
+    ).hexdigest()
+
+    return f'estrela:rate-limit:{acao}:{identificador_hash}'
+
+
+def _rate_limit_excedido(acao, identificador, limite, janela_segundos=900):
+    """
+    Registra uma tentativa e informa se o limite foi ultrapassado.
+    O período padrão é de 15 minutos.
+    """
+    chave = _chave_rate_limit(acao, identificador)
+
+    if cache.add(chave, 1, timeout=janela_segundos):
+        return False
+
+    try:
+        tentativas = cache.incr(chave)
+    except ValueError:
+        # A chave pode ter expirado entre a consulta e o incremento.
+        cache.add(chave, 1, timeout=janela_segundos)
+        tentativas = 1
+
+    return tentativas > limite
+
+def _obter_ip_cliente(request):
+    """
+    Obtém o endereço IP da conexão.
+    Utiliza REMOTE_ADDR para não confiar em cabeçalhos enviados pelo cliente.
+    """
+    return request.META.get('REMOTE_ADDR') or 'ip-indisponivel'
 
 def _administrador_api(view):
     """Restringe estas rotas a administradores e devolve erros em JSON."""
@@ -47,26 +87,17 @@ def _serializar_usuario(usuario):
         'email': usuario.email,
         'perfil': 'administrador' if usuario.is_superuser else 'funcionario',
         'ativo': usuario.is_active and usuario.ativo,
-        'codigo_recuperacao_configurado': bool(
-            usuario.codigo_recuperacao_hash
-            and usuario.codigo_recuperacao_expira_em
-            and usuario.codigo_recuperacao_expira_em > timezone.now()
-        ),
-        'codigo_recuperacao_expira_em': (
-            usuario.codigo_recuperacao_expira_em.isoformat()
-            if usuario.codigo_recuperacao_expira_em else None
-        ),
     }
 
 
 def _criar_codigo_recuperacao():
-    """Retorna um código legível e sua validade de 24 horas."""
+    """Retorna um código legível e sua validade de 15 minutos."""
     alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     blocos = [
         ''.join(secrets.choice(alfabeto) for _ in range(4))
         for _ in range(3)
     ]
-    return '-'.join(blocos), timezone.now() + timedelta(hours=24)
+    return '-'.join(blocos), timezone.now() + timedelta(minutes=15)
 
 
 def _validar_usuario(dados, usuario=None):
@@ -145,10 +176,6 @@ def api_usuarios(request):
     if validacao['erros']:
         return JsonResponse({'erros': validacao['erros']}, status=400)
 
-    # Contas ativas já recebem um código temporário; contas inativas não podem usá-lo.
-    codigo_recuperacao, expiracao_codigo = (
-        _criar_codigo_recuperacao() if validacao['ativo'] else (None, None)
-    )
     usuario = Usuario.objects.create_user(
         login=validacao['login'],
         email=validacao['email'],
@@ -158,16 +185,11 @@ def api_usuarios(request):
         is_staff=validacao['perfil'] == 'administrador',
         is_active=validacao['ativo'],
         ativo=validacao['ativo'],
-        codigo_recuperacao_hash=make_password(codigo_recuperacao) if codigo_recuperacao else '',
-        codigo_recuperacao_expira_em=expiracao_codigo,
     )
-    resposta = JsonResponse({
+    return JsonResponse({
         'usuario': _serializar_usuario(usuario),
-        'codigo_recuperacao': codigo_recuperacao,
-        'expira_em': expiracao_codigo.isoformat() if expiracao_codigo else None,
+        'mensagem': 'Usuário cadastrado com sucesso.',
     }, status=201)
-    resposta['Cache-Control'] = 'no-store'
-    return resposta
 
 
 @require_http_methods(['PATCH', 'DELETE'])
@@ -177,8 +199,6 @@ def api_usuario_detalhe(request, pk):
         usuario = Usuario.objects.get(pk=pk)
     except Usuario.DoesNotExist:
         return JsonResponse({'erro': 'Usuário não encontrado.'}, status=404)
-    if not usuario.is_active or not usuario.ativo:
-        return JsonResponse({'erro': 'Ative o usuário antes de gerar um código de recuperação.'}, status=400)
 
     # Impede que a sessão administrativa atual seja removida pela própria conta.
     if request.method == 'DELETE':
@@ -253,26 +273,146 @@ def api_acesso_atual(request):
     })
 
 
+def _codigo_recuperacao_valido(usuario, codigo):
+    """Confere se o código existe, corresponde ao hash e ainda está válido."""
+    return bool(
+        usuario
+        and usuario.codigo_recuperacao_hash
+        and usuario.codigo_recuperacao_expira_em
+        and usuario.codigo_recuperacao_expira_em > timezone.now()
+        and check_password(codigo, usuario.codigo_recuperacao_hash)
+    )
+
+
 @require_http_methods(['POST'])
-@_administrador_api
-def api_gerar_codigo_recuperacao(request, pk):
-    """Gera ou substitui o código de recuperação de uma conta, sem armazená-lo em texto puro."""
+def api_solicitar_codigo_recuperacao(request):
+    """Gera e envia um código de recuperação para o e-mail cadastrado."""
+    dados = _ler_json(request)
+
+    if dados is None:
+        return JsonResponse({'erro': 'Solicitação inválida.'}, status=400)
+
+    email = str(dados.get('email', '')).strip().lower()
+
+    if not email:
+        return JsonResponse({'erro': 'Informe seu e-mail.'}, status=400)
+
     try:
-        usuario = Usuario.objects.get(pk=pk)
-    except Usuario.DoesNotExist:
-        return JsonResponse({'erro': 'Usuário não encontrado.'}, status=404)
+        validate_email(email)
+    except ValidationError:
+        return JsonResponse({'erro': 'Informe um e-mail válido.'}, status=400)
 
-    # A geração manual substitui qualquer código ativo anterior.
-    codigo, expiracao = _criar_codigo_recuperacao()
+    ip = _obter_ip_cliente(request)
 
-    # Só o hash e a validade ficam no banco; o código em texto é retornado uma vez.
-    usuario.codigo_recuperacao_hash = make_password(codigo)
-    usuario.codigo_recuperacao_expira_em = expiracao
-    usuario.save(update_fields=['codigo_recuperacao_hash', 'codigo_recuperacao_expira_em'])
+    if _rate_limit_excedido('solicitar_ip', ip, limite=10):
+        resposta = JsonResponse({
+            'mensagem': (
+                'Se houver uma conta ativa com esse e-mail, '
+                'você receberá um código de recuperação.'
+            )
+        })
+        resposta['Cache-Control'] = 'no-store'
+        return resposta
+
+    if _rate_limit_excedido('solicitar', email, limite=3):
+        resposta = JsonResponse({
+            'mensagem': (
+                'Se houver uma conta ativa com esse e-mail, '
+                'você receberá um código de recuperação.'
+            )
+        })
+        resposta['Cache-Control'] = 'no-store'
+        return resposta
+    
+    usuario = Usuario.objects.filter(
+        email__iexact=email,
+        is_active=True,
+        ativo=True,
+    ).first()
+
+    if usuario:
+        codigo, expiracao = _criar_codigo_recuperacao()
+
+        usuario.codigo_recuperacao_hash = make_password(codigo)
+        usuario.codigo_recuperacao_expira_em = expiracao
+        usuario.save(update_fields=[
+            'codigo_recuperacao_hash',
+            'codigo_recuperacao_expira_em',
+        ])
+
+        try:
+            send_mail(
+                subject='Código de recuperação - Estrela Modas',
+                message=(
+                    f'Olá, {usuario.nome}!\n\n'
+                    'Recebemos uma solicitação para redefinir sua senha.\n\n'
+                    f'Seu código de recuperação é: {codigo}\n\n'
+                    'Este código é válido por 15 minutos e pode ser utilizado apenas uma vez.\n\n'
+                    'Se você não solicitou a recuperação, ignore este e-mail.'
+                ),
+                from_email=None,
+                recipient_list=[usuario.email],
+                fail_silently=False,
+            )
+        except Exception:
+            # Não mantém um código que não foi enviado.
+            usuario.codigo_recuperacao_hash = ''
+            usuario.codigo_recuperacao_expira_em = None
+            usuario.save(update_fields=[
+                'codigo_recuperacao_hash',
+                'codigo_recuperacao_expira_em',
+            ])
+
+            logger.exception('Falha ao enviar e-mail de recuperação de senha.')
+
     resposta = JsonResponse({
-        'codigo': codigo,
-        'expira_em': expiracao.isoformat(),
+        'mensagem': (
+            'Se houver uma conta ativa com esse e-mail, '
+            'você receberá um código de recuperação.'
+        )
     })
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_http_methods(['POST'])
+def api_validar_codigo_recuperacao(request):
+    """Valida o código informado sem consumi-lo."""
+    dados = _ler_json(request)
+
+    if dados is None:
+        return JsonResponse({'erro': 'Solicitação inválida.'}, status=400)
+
+    email = str(dados.get('email', '')).strip().lower()
+    codigo = str(dados.get('codigo', '')).strip().upper()
+
+    if not email or not codigo:
+        return JsonResponse({'erro': 'Informe o e-mail e o código.'}, status=400)
+
+    ip = _obter_ip_cliente(request)
+
+    if _rate_limit_excedido('validar_ip', ip, limite=20):
+        return JsonResponse({
+            'erro': 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.'
+        }, status=429)
+
+    if _rate_limit_excedido('validar', email, limite=5):
+        return JsonResponse({
+            'erro': 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.'
+        }, status=429)
+
+    usuario = Usuario.objects.filter(
+        email__iexact=email,
+        is_active=True,
+        ativo=True,
+    ).first()
+
+    if not _codigo_recuperacao_valido(usuario, codigo):
+        return JsonResponse({
+            'erro': 'Código inválido ou expirado.'
+        }, status=400)
+
+    resposta = JsonResponse({'valido': True})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 
@@ -294,6 +434,18 @@ def api_recuperar_senha_com_codigo(request):
     if senha != confirmacao:
         return JsonResponse({'erro': 'As senhas informadas não são iguais.'}, status=400)
 
+    ip = _obter_ip_cliente(request)
+
+    if _rate_limit_excedido('redefinir_ip', ip, limite=20):
+        return JsonResponse({
+            'erro': 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.'
+        }, status=429)
+
+    if _rate_limit_excedido('redefinir', email, limite=5):
+        return JsonResponse({
+            'erro': 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.'
+        }, status=429)
+
     with transaction.atomic():
         # O bloqueio impede que duas solicitações simultâneas usem o mesmo código.
         usuario = (
@@ -301,16 +453,12 @@ def api_recuperar_senha_com_codigo(request):
             .filter(email__iexact=email, is_active=True, ativo=True)
             .first()
         )
-        codigo_valido = bool(
-            usuario
-            and usuario.codigo_recuperacao_hash
-            and usuario.codigo_recuperacao_expira_em
-            and usuario.codigo_recuperacao_expira_em > timezone.now()
-            and check_password(codigo, usuario.codigo_recuperacao_hash)
-        )
-        if not codigo_valido:
-            return JsonResponse({'erro': 'E-mail ou código inválido ou expirado. Peça ao administrador um código novo.'}, status=400)
+        codigo_valido = _codigo_recuperacao_valido(usuario, codigo)
 
+        if not codigo_valido:
+            return JsonResponse({
+                'erro': 'E-mail ou código inválido ou expirado.'
+            }, status=400)
         try:
             validate_password(senha, usuario)
         except ValidationError as erro:

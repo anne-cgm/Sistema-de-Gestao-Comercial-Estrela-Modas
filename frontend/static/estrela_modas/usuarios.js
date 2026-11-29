@@ -12,12 +12,6 @@ const mensagemUsuario = document.querySelector('[data-mensagem-usuario]')
 const botaoNovoUsuario = document.querySelector('[data-novo-usuario]')
 const botaoCancelarUsuario = document.querySelector('[data-cancelar-usuario]')
 const botaoExcluirUsuario = document.querySelector('[data-excluir-usuario]')
-const painelCodigo = document.querySelector('[data-painel-codigo]')
-const statusCodigo = document.querySelector('[data-status-codigo]')
-const botaoGerarCodigo = document.querySelector('[data-gerar-codigo]')
-const resultadoCodigo = document.querySelector('[data-codigo-gerado]')
-const campoCodigo = document.querySelector('[data-valor-codigo]')
-const botaoCopiarCodigo = document.querySelector('[data-copiar-codigo]')
 const tituloFormularioUsuario = document.querySelector('[data-titulo-perfil-usuario]')
 let usuariosCarregados = []
 
@@ -31,8 +25,6 @@ if (formularioUsuario && listaUsuarios) {
   botaoNovoUsuario?.addEventListener('click', abrirCadastroUsuario)
   botaoCancelarUsuario?.addEventListener('click', fecharFormularioUsuario)
   botaoExcluirUsuario?.addEventListener('click', excluirUsuario)
-  botaoGerarCodigo?.addEventListener('click', gerarCodigoRecuperacao)
-  botaoCopiarCodigo?.addEventListener('click', copiarCodigoRecuperacao)
   formularioUsuario.addEventListener('submit', salvarUsuario)
   listaUsuarios.addEventListener('click', interagirComUsuario)
 }
@@ -233,7 +225,6 @@ function abrirCadastroUsuario() {
   formularioUsuario.querySelector('[data-nova-senha]').required = true
   formularioUsuario.elements.login.disabled = false
   botaoExcluirUsuario.hidden = true
-  painelCodigo.hidden = true
   formularioUsuario.hidden = false
   formularioUsuario.scrollIntoView({ behavior: 'smooth', block: 'start' })
   formularioUsuario.elements.nome.focus()
@@ -273,18 +264,6 @@ function abrirEdicaoUsuario(idUsuario) {
   tituloFormularioUsuario.textContent = `Editar perfil: ${usuario.nome}`
   const loginAtual = document.querySelector('[data-login-perfil]')?.dataset.loginPerfil
   botaoExcluirUsuario.hidden = usuario.login === loginAtual
-  painelCodigo.hidden = false
-  resultadoCodigo.hidden = true
-  campoCodigo.value = ''
-  botaoGerarCodigo.textContent = usuario.codigo_recuperacao_configurado
-    ? 'Gerar novo código'
-    : 'Gerar código'
-  botaoGerarCodigo.disabled = !usuario.ativo
-  statusCodigo.textContent = !usuario.ativo
-    ? 'Ative este usuário antes de gerar um código.'
-    : usuario.codigo_recuperacao_configurado
-      ? `Há um código ativo até ${formatarDataHora(usuario.codigo_recuperacao_expira_em)}. O texto não pode ser consultado novamente.`
-      : 'Nenhum código ativo. Gere um código para esta pessoa.'
   formularioUsuario.hidden = false
   formularioUsuario.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
@@ -332,14 +311,7 @@ async function salvarUsuario(evento) {
     fecharFormularioUsuario()
     await carregarUsuarios()
 
-    if (!idUsuario && dados.codigo_recuperacao) {
-      // Ao cadastrar uma conta ativa, abre o perfil e mostra o código gerado uma única vez.
-      abrirEdicaoUsuario(dados.usuario.id)
-      mostrarCodigoGerado(dados.codigo_recuperacao, dados.expira_em)
-      mostrarMensagemUsuario('Usuário criado. Copie e entregue o código de recuperação.', 'sucesso')
-    } else {
-      mostrarMensagemUsuario('Perfil salvo com sucesso.', 'sucesso')
-    }
+    mostrarMensagemUsuario('Perfil salvo com sucesso.', 'sucesso')
   } catch (erro) {
     mostrarMensagemUsuario(erro.message, 'erro')
   } finally {
@@ -382,74 +354,6 @@ async function excluirUsuario() {
     botaoExcluirUsuario.disabled = false
   }
 }
-
-// Cria ou substitui o código e exibe o texto puro apenas nesta resposta.
-async function gerarCodigoRecuperacao() {
-  const idUsuario = formularioUsuario.dataset.userId
-  const usuario = usuariosCarregados.find(item => String(item.id) === String(idUsuario))
-  if (!usuario) return
-
-  if (usuario.codigo_recuperacao_configurado) {
-    const confirmar = window.confirm('O código atual será invalidado. Gerar um código novo?')
-    if (!confirmar) return
-  }
-
-  botaoGerarCodigo.disabled = true
-  statusCodigo.textContent = 'Gerando código…'
-
-  try {
-    const resposta = await fetch(`${listaUsuarios.dataset.url}${idUsuario}/codigo-recuperacao/`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        Accept: 'application/json',
-        'X-CSRFToken': formularioUsuario.querySelector('[name="csrfmiddlewaretoken"]').value,
-      },
-    })
-    const dados = await resposta.json()
-
-    if (!resposta.ok) {
-      throw new Error(dados.erro || 'Não foi possível gerar o código.')
-    }
-
-    mostrarCodigoGerado(dados.codigo, dados.expira_em)
-    usuario.codigo_recuperacao_configurado = true
-    usuario.codigo_recuperacao_expira_em = dados.expira_em
-    botaoGerarCodigo.textContent = 'Gerar novo código'
-  } catch (erro) {
-    statusCodigo.textContent = erro.message
-  } finally {
-    botaoGerarCodigo.disabled = false
-  }
-}
-
-// Exibe o texto puro apenas no momento da geração para que possa ser compartilhado.
-function mostrarCodigoGerado(codigo, expiracao) {
-  campoCodigo.value = codigo
-  resultadoCodigo.hidden = false
-  statusCodigo.textContent = `Código válido até ${formatarDataHora(expiracao)}. Copie e entregue à pessoa agora.`
-}
-
-// Copia o código recém-gerado para que o administrador possa compartilhá-lo.
-async function copiarCodigoRecuperacao() {
-  try {
-    await navigator.clipboard.writeText(campoCodigo.value)
-    statusCodigo.textContent = 'Código copiado. Compartilhe-o com o usuário.'
-  } catch {
-    campoCodigo.select()
-    document.execCommand('copy')
-    statusCodigo.textContent = 'Código selecionado para cópia.'
-  }
-}
-
-// Apresenta a expiração no fuso e formato local do navegador.
-function formatarDataHora(valor) {
-  return new Date(valor).toLocaleString('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
-}
-
 // Esconde e limpa o formulário após cancelar ou salvar.
 function fecharFormularioUsuario() {
   formularioUsuario.reset()
@@ -457,9 +361,6 @@ function fecharFormularioUsuario() {
   formularioUsuario.hidden = true
   formularioUsuario.querySelector('[data-nova-senha]').required = false
   botaoExcluirUsuario.hidden = true
-  painelCodigo.hidden = true
-  resultadoCodigo.hidden = true
-  campoCodigo.value = ''
 }
 
 // Exibe o resultado das operações sem recarregar a página.
