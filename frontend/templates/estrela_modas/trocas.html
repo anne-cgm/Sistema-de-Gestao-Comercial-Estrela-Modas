@@ -1272,35 +1272,51 @@
         <div class="content">
           <form class="exchange-form" data-formulario-troca method="post">
             {% csrf_token %}
-            <p class="card exchange-message" data-mensagem-troca role="status" hidden></p>
+            {% if form.non_field_errors %}
+              <div class="card exchange-message" role="alert">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
 
             <section class="card exchange-section">
               <div>
                 <p class="eyebrow">Venda original</p>
                 <h2 class="summary-title">Selecione a venda</h2>
               </div>
+
               <label>
                 <span class="form-label">Venda *</span>
                 {{ form.venda }}
+                {{ form.venda.errors }}
               </label>
-              <p class="exchange-sale-summary" data-resumo-venda-troca>Selecione a venda que contém o produto apresentado para troca.</p>
+
+              <p class="exchange-sale-summary">
+                Selecione a venda que contém o produto apresentado para troca.
+              </p>
             </section>
 
             <section class="card exchange-section">
               <div>
                 <p class="eyebrow">Cliente</p>
-                <h2 class="summary-title">Identificação da troca</h2>
+                <h2 class="summary-title">Cadastro do cliente</h2>
               </div>
+
+              <p class="row-sub">
+                Se a venda já tiver um cliente cadastrado, ele será associado
+                automaticamente. Caso contrário, preencha os dados abaixo.
+              </p>
+
               <label>
-                <span class="form-label">Cliente *</span>
-                <select class="select" name="clienteId" data-cliente-troca required>
-                  <option value="">Selecione um cliente</option>
-                </select>
+                <span class="form-label">Nome completo *</span>
+                {{ cliente_form.nome_cliente }}
+                {{ cliente_form.nome_cliente.errors }}
               </label>
-              <div class="exchange-client-action">
-                <p class="row-sub">O cliente ainda não está cadastrado?</p>
-                <a class="button button--outline" href="{% url 'novo_cliente' %}?retorno=trocas" data-cadastrar-cliente-troca>＋ Cadastrar cliente</a>
-              </div>
+
+              <label>
+                <span class="form-label">Telefone *</span>
+                {{ cliente_form.telefone }}
+                {{ cliente_form.telefone.errors }}
+              </label>
             </section>
 
             <section class="card exchange-section">
@@ -1308,16 +1324,16 @@
                 <p class="eyebrow">Item devolvido</p>
                 <h2 class="summary-title">Produto que retornará ao estoque</h2>
               </div>
-              <div class="exchange-grid">
-                <label>
-                  <span class="form-label">Descrição do produto *</span>
-                  {{ form.produto_devolvido }}
-                </label>
-                <label>
-                  <span class="form-label">Valor do produto *</span>
-                  {{ form.cupom_credito }}
-                </label>
-              </div>
+
+              <label>
+                <span class="form-label">Produto devolvido *</span>
+                {{ form.produto_devolvido }}
+                {{ form.produto_devolvido.errors }}
+              </label>
+
+              <p class="row-sub">
+                O valor considerado será o preço registrado na venda original.
+              </p>
             </section>
 
             <section class="card exchange-section">
@@ -1325,22 +1341,72 @@
                 <p class="eyebrow">Novo item</p>
                 <h2 class="summary-title">Produto escolhido pelo cliente</h2>
               </div>
-              <div class="exchange-grid">
-                <label>
-                  <span class="form-label">Descrição do produto *</span>
-                  {{ form.produto_entregue }}
-                </label>
-                <label>
-                  <span class="form-label">Valor do produto *</span>
-                  {{ form.motivo_troca }}
-                </label>
-              </div>
+
+              <label>
+                <span class="form-label">Produto entregue</span>
+                {{ form.produto_entregue }}
+                {{ form.produto_entregue.errors }}
+              </label>
+
+              <p class="row-sub">
+                O valor considerado será o preço atual do produto.
+                Deixe vazio caso o cliente queira receber o valor em crédito.
+              </p>
             </section>
 
-            <section class="card exchange-result" data-resultado-troca>
+            <section class="card exchange-section">
+              <div>
+                <p class="eyebrow">Crédito da loja</p>
+                <h2 class="summary-title">Utilização de crédito</h2>
+              </div>
+
+              <label>
+                <span class="form-label">Crédito que deseja utilizar</span>
+                {{ form.credito_utilizado }}
+                {{ form.credito_utilizado.errors }}
+              </label>
+
+              <p class="row-sub">
+                O valor não pode ultrapassar o saldo disponível nem a diferença
+                que o cliente precisa pagar.
+              </p>
+            </section>
+
+            <section class="card exchange-section">
+              <div>
+                <p class="eyebrow">Pagamento adicional</p>
+                <h2 class="summary-title">Forma de pagamento</h2>
+              </div>
+
+              <label>
+                <span class="form-label">Forma de pagamento da diferença</span>
+                {{ form.forma_pagamento }}
+                {{ form.forma_pagamento.errors }}
+              </label>
+            </section>
+
+            <section class="card exchange-section">
+              <div>
+                <p class="eyebrow">Informações adicionais</p>
+                <h2 class="summary-title">Motivo da troca</h2>
+              </div>
+
+              <label>
+                <span class="form-label">Descreva o motivo *</span>
+                {{ form.motivo_troca }}
+                {{ form.motivo_troca.errors }}
+              </label>
+            </section>
+
+            <section class="card exchange-result">
               <p class="stat-label">Resultado da troca</p>
-              <p class="exchange-result-value" data-valor-diferenca>Preencha os valores</p>
-              <p class="row-sub" data-descricao-diferenca>A diferença será calculada automaticamente.</p>
+              <p class="exchange-result-value">
+                Os valores serão calculados ao confirmar a troca.
+              </p>
+              <p class="row-sub">
+                O sistema registrará eventual crédito gerado, crédito utilizado
+                e pagamento adicional.
+              </p>
             </section>
 
             <button class="button" type="submit">Confirmar troca</button>
