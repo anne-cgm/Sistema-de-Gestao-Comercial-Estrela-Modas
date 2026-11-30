@@ -1145,6 +1145,18 @@
         .phone.menu-fechado:has(.nav) .screen { grid-column: 1; }
       }
           a, a:hover, a:focus, a:active { text-decoration: none; }
+    textarea.input {
+        height: auto;
+        min-height: 92px;
+        padding: 12px 16px;
+        resize: vertical;
+        font-family: inherit;
+      }
+
+      input[type="file"].input {
+        height: auto;
+        padding: 11px 16px;
+      }
     </style>
   </head>
   <body>
@@ -1168,7 +1180,7 @@
           </div>
           <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
         </header>
-        <form method="post" class="content stack">
+        <form method="post" enctype="multipart/form-data" class="content stack">
   {% csrf_token %}
 
   {% if form.errors %}
@@ -1209,6 +1221,18 @@
     <span class="form-label">{{ form.cor.label }}</span>
     {{ form.cor }}
     {{ form.cor.errors }}
+  </label>
+
+  <label>
+    <span class="form-label">{{ form.descricao.label }}</span>
+    {{ form.descricao }}
+    {{ form.descricao.errors }}
+  </label>
+
+  <label>
+    <span class="form-label">{{ form.imagem.label }}</span>
+    {{ form.imagem }}
+    {{ form.imagem.errors }}
   </label>
 
   <p class="count">Precificação e Estoque</p>

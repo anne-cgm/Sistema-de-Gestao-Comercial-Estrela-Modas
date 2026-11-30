@@ -1,0 +1,656 @@
+<!doctype html>
+{% load static %}
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ produto.nome_produto }} | Estrela Modas</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+      :root {
+        --bg: #faf7f2;
+        --pink: #8c2832;
+        --wine: #580d18;
+        --light-pink: #f3e9d7;
+        --border: #e8dece;
+        --text: #35292a;
+        --muted: #7b6d6c;
+        --alert-bg: #fbf0e6;
+        --gold: #d6b16d;
+        --gold-light: #f4dfb1;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Inter', Arial, sans-serif;
+      }
+
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+
+      a, a:hover, a:focus, a:active {
+        text-decoration: none;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .phone {
+        position: relative;
+        width: 100%;
+        min-height: 100dvh;
+        margin: 0 auto;
+        background: var(--bg);
+      }
+
+      .screen {
+        min-height: 100dvh;
+        padding-bottom: 48px;
+      }
+
+      .header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: 1px solid var(--gold);
+        margin-bottom: 24px;
+        padding: 28px 22px 26px;
+        background: radial-gradient(ellipse at top right, #8b2632 0%, transparent 65%), var(--wine);
+      }
+
+      .header-main {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .header-copy {
+        min-width: 0;
+      }
+
+      .brand {
+        margin: 0;
+        color: var(--gold-light);
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0.22em;
+      }
+
+      .title {
+        margin: 8px 0;
+        color: #fff7e9;
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 36px;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: #e3c9c4;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .avatar {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid var(--gold);
+        border-radius: 50%;
+        background: rgb(255 255 255 / 6%);
+        color: var(--gold-light);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .menu-toggle {
+        display: inline-grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        border: 1px solid rgb(214 177 109 / 55%);
+        border-radius: 10px;
+        background: rgb(255 255 255 / 6%);
+        color: var(--gold-light);
+        padding: 0;
+      }
+
+      .menu-close {
+        min-height: 36px;
+        border: 1px solid rgb(214 177 109 / 55%);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--gold-light);
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      .nav {
+        position: fixed;
+        z-index: 100;
+        inset: 0 auto 0 0;
+        display: flex;
+        width: min(280px, 85vw);
+        height: 100dvh;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        margin: 0;
+        padding: 22px 18px;
+        border-right: 1px solid var(--gold);
+        overflow-y: auto;
+        background: linear-gradient(165deg, #6f1420, #38060f);
+      }
+
+      .nav-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--gold-light);
+        font-size: 12px;
+        margin-bottom: 20px;
+      }
+
+      .nav-brand {
+        display: block;
+        width: 170px;
+        height: auto;
+        flex-shrink: 0;
+        margin: 0 auto 28px;
+        border-radius: 8px;
+      }
+
+      .nav-link {
+        display: flex;
+        width: 100%;
+        height: 50px;
+        flex: 0 0 auto;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        padding: 0 16px;
+        color: #dbc1b8;
+        font-size: 12px;
+      }
+
+      .nav-link.is-active {
+        background: rgb(214 177 109 / 13%);
+        color: var(--gold-light);
+        font-weight: 600;
+        box-shadow: inset 2px 0 var(--gold);
+      }
+
+      .nav-icon {
+        width: 24px;
+        font-size: 20px;
+        text-align: center;
+      }
+
+      .nav-exit {
+        margin-top: auto;
+        border-top: 1px solid rgb(214 177 109 / 30%);
+        border-radius: 0;
+      }
+
+      .menu-backdrop {
+        position: fixed;
+        z-index: 90;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: rgb(32 5 12 / 55%);
+      }
+
+      .content {
+        padding: 0 22px;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #fff;
+        padding: 22px;
+        box-shadow: 0 3px 14px rgb(73 35 22 / 3%);
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .product-detail-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .product-photo-box {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 320px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: linear-gradient(135deg, #f6efe2, #fcfaf5);
+        overflow: hidden;
+      }
+
+      .product-photo-box img {
+        width: 100%;
+        max-height: 460px;
+        object-fit: cover;
+        display: block;
+      }
+
+      .no-photo-placeholder {
+        text-align: center;
+        color: var(--muted);
+        padding: 32px;
+      }
+
+      .product-name {
+        margin: 0 0 6px;
+        color: var(--wine);
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.15;
+      }
+
+      .product-price {
+        margin: 14px 0;
+        color: var(--wine);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .badges-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0 18px;
+      }
+
+      .badge {
+        background: var(--light-pink);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 7px 12px;
+        color: var(--wine);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .badge--alert {
+        background: var(--alert-bg);
+        border-color: var(--gold);
+        color: var(--pink);
+      }
+
+      .description-box {
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .description-text {
+        margin: 0;
+        color: var(--text);
+        font-size: 13px;
+        line-height: 1.7;
+        white-space: pre-line;
+      }
+
+      .qr-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 14px;
+        border-top: 2px solid var(--gold);
+      }
+
+      .qr-frame {
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      .qr-frame img {
+        width: 190px;
+        height: 190px;
+        object-fit: contain;
+        display: block;
+      }
+
+      .qr-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        width: 100%;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        width: 100%;
+        min-height: 46px;
+        border: 1px solid #c5a063;
+        border-radius: 8px;
+        padding: 12px 16px;
+        background: linear-gradient(110deg, #cfaa67, #f0d7a2 50%, #d9b675);
+        color: #46131b;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 3px 8px rgb(90 49 14 / 8%);
+      }
+
+      .button:hover {
+        filter: brightness(1.04);
+      }
+
+      .button--wine {
+        border-color: var(--wine);
+        background: var(--wine);
+        color: #fff7e9;
+      }
+
+      .button--outline {
+        width: auto;
+        min-height: 38px;
+        padding: 8px 14px;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--wine);
+        font-size: 12px;
+        box-shadow: none;
+      }
+
+      @media (min-width: 900px) {
+        .product-detail-grid {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+          align-items: start;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .phone {
+          display: grid;
+          grid-template-columns: 240px minmax(0, 1fr);
+        }
+
+        .phone.menu-fechado {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .screen {
+          grid-column: 2;
+        }
+
+        .phone.menu-fechado .screen {
+          grid-column: 1;
+        }
+
+        .nav {
+          position: sticky;
+          grid-column: 1;
+          grid-row: 1;
+          width: 240px;
+        }
+
+        .header,
+        .content {
+          max-width: 1200px;
+          margin-right: auto;
+          margin-left: auto;
+          padding-right: clamp(40px, 6vw, 80px);
+          padding-left: clamp(40px, 6vw, 80px);
+        }
+
+        .header {
+          max-width: none;
+          padding-top: 42px;
+          padding-bottom: 36px;
+        }
+
+        .title {
+          font-size: 44px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="phone">
+      <section class="screen">
+        <header class="header">
+          <div class="header-main">
+            <button class="menu-toggle" type="button" data-alternar-menu aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+            <div class="header-copy">
+              <p class="brand">ESTRELA MODAS</p>
+              <h1 class="title">Detalhes do produto</h1>
+              <p class="subtitle">Ficha completa, imagem e etiqueta QR Code.</p>
+            </div>
+          </div>
+          <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
+        </header>
+
+        <div class="content stack">
+          <div>
+            <a class="button button--outline" href="{% url 'produtos' %}">← Voltar para produtos</a>
+          </div>
+
+          <div class="product-detail-grid">
+            <!-- Coluna da Esquerda: Foto do Produto -->
+            <div class="card" style="padding: 14px;">
+              <div class="product-photo-box">
+                {% if produto.imagem %}
+                  <img src="{{ produto.imagem.url }}" alt="{{ produto.nome_produto }}" />
+                {% else %}
+                  <div class="no-photo-placeholder">
+                    <p style="margin: 0; font-weight: 600; color: var(--wine);">Sem foto cadastrada</p>
+                    <p style="margin: 6px 0 0; font-size: 12px;">Este produto ainda não possui imagem.</p>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Coluna da Direita: Informações + Descrição + QR Code -->
+            <div class="stack">
+              <article class="card">
+                <p class="eyebrow">SKU: {{ produto.sku }}</p>
+                <h2 class="product-name">{{ produto.nome_produto }}</h2>
+                <p class="product-price">R$ {{ produto.preco_venda|floatformat:2 }}</p>
+
+                <div class="badges-row">
+                  {% if produto.categoria %}
+                    <span class="badge">Categoria: {{ produto.categoria }}</span>
+                  {% endif %}
+                  {% if produto.tamanho %}
+                    <span class="badge">Tamanho: {{ produto.tamanho }}</span>
+                  {% endif %}
+                  {% if produto.cor %}
+                    <span class="badge">Cor: {{ produto.cor }}</span>
+                  {% endif %}
+                  <span class="badge{% if produto.estoque_baixo %} badge--alert{% endif %}">
+                    Estoque: {{ produto.quantidade_estoque }} un.
+                  </span>
+                </div>
+
+                <div class="description-box">
+                  <p class="eyebrow">Descrição da peça</p>
+                  {% if produto.descricao %}
+                    <p class="description-text">{{ produto.descricao }}</p>
+                  {% else %}
+                    <p class="description-text" style="color: var(--muted);">Nenhuma descrição cadastrada para este produto.</p>
+                  {% endif %}
+                </div>
+              </article>
+
+              <!-- Card do QR Code com Download e Impressão -->
+              <article class="card qr-section">
+                <div>
+                  <p class="eyebrow" style="margin-bottom: 4px;">Identificação da peça</p>
+                  <strong style="color: var(--wine); font-size: 14px;">QR Code — {{ produto.sku }}</strong>
+                </div>
+
+                {% if produto.qr_code %}
+                  <div class="qr-frame">
+                    <img id="qr-imagem" src="{{ produto.qr_code.url }}" alt="QR Code {{ produto.sku }}" />
+                  </div>
+
+                  <div class="qr-actions">
+                    <a class="button" href="{{ produto.qr_code.url }}" download="qrcode-{{ produto.sku }}.png">
+                      Baixar QR Code
+                    </a>
+                    <button type="button" class="button button--wine" onclick="imprimirEtiquetaQR()">
+                      Imprimir etiqueta
+                    </button>
+                  </div>
+                {% else %}
+                  <p style="margin: 0; font-size: 12px; color: var(--muted);">QR Code não disponível.</p>
+                {% endif %}
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <button class="menu-backdrop" type="button" data-fundo-menu aria-label="Fechar menu" tabindex="-1" hidden></button>
+      <nav class="nav" id="menu-principal" data-menu aria-label="Navegação principal">
+        <div class="nav-top"><span>Menu principal</span><button class="menu-close" type="button" data-fechar-menu aria-label="Fechar menu">Fechar ×</button></div>
+        <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
+        <a class="nav-link" href="{% url 'dashboard' %}" data-tab="inicio"><span class="nav-icon">⌂</span>Dashboard</a>
+        <a class="nav-link is-active" href="{% url 'produtos' %}" data-tab="produtos"><span class="nav-icon">▦</span>Produtos</a>
+        <a class="nav-link" href="{% url 'nova_venda' %}" data-tab="venda"><span class="nav-icon">＋</span>Venda</a>
+        <a class="nav-link" href="{% url 'clientes' %}" data-tab="clientes"><span class="nav-icon">♙</span>Clientes</a>
+        <a class="nav-link" href="{% url 'trocas' %}" data-tab="trocas"><span class="nav-icon">⇄</span>Trocas</a>
+        <a class="nav-link" href="{% url 'mais_opcoes' %}" data-tab="mais"><span class="nav-icon">☰</span>Mais</a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="nav-link nav-exit" type="submit" data-sair style="width:100%;border-right:0;border-bottom:0;border-left:0;background:transparent;text-align:left;">Sair da sessão</button>
+        </form>
+      </nav>
+    </main>
+
+    <script type="module" src="{% static 'estrela_modas/produtos.js' %}"></script>
+    <script>
+      function imprimirEtiquetaQR() {
+        const img = document.getElementById('qr-imagem');
+        if (!img) return;
+
+        const janela = window.open('', '_blank', 'width=420,height=500');
+        janela.document.write(`
+          <!doctype html>
+          <html lang="pt-BR">
+            <head>
+              <meta charset="UTF-8" />
+              <title>Etiqueta - {{ produto.sku }}</title>
+              <style>
+                body {
+                  margin: 0;
+                  padding: 24px;
+                  font-family: Arial, sans-serif;
+                  text-align: center;
+                  color: #222;
+                }
+                .etiqueta {
+                  display: inline-block;
+                  border: 1px dashed #999;
+                  border-radius: 8px;
+                  padding: 18px 24px;
+                }
+                .loja {
+                  font-size: 11px;
+                  letter-spacing: 0.18em;
+                  color: #580d18;
+                  font-weight: bold;
+                  margin: 0 0 6px;
+                }
+                .nome {
+                  font-size: 16px;
+                  font-weight: bold;
+                  margin: 0 0 8px;
+                }
+                img {
+                  width: 170px;
+                  height: 170px;
+                  display: block;
+                  margin: 0 auto 8px;
+                }
+                .info {
+                  font-size: 12px;
+                  color: #555;
+                  margin: 4px 0;
+                }
+                .preco {
+                  font-size: 18px;
+                  font-weight: bold;
+                  margin: 8px 0 0;
+                }
+              </style>
+            </head>
+            <body>
+              <div class="etiqueta">
+                <p class="loja">ESTRELA MODAS</p>
+                <p class="nome">{{ produto.nome_produto|escapejs }}</p>
+                <img src="${img.src}" alt="QR Code" />
+                <p class="info">{{ produto.sku|escapejs }}{% if produto.tamanho %} • Tam: {{ produto.tamanho|escapejs }}{% endif %}{% if produto.cor %} • {{ produto.cor|escapejs }}{% endif %}</p>
+                <p class="preco">R$ {{ produto.preco_venda|floatformat:2 }}</p>
+              </div>
+              <script>
+                window.onload = function () {
+                  window.print();
+                  window.onafterprint = function () { window.close(); };
+                };
+              <\/script>
+            </body>
+          </html>
+        `);
+        janela.document.close();
+      }
+    </script>
+  </body>
+</html>

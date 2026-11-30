@@ -198,3 +198,9 @@ CACHES = {
         'LOCATION': 'estrela-modas-rate-limit',
     }
 }
+ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['*']
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.loca.lt',
+    'https://*.ngrok-free.app',
+]

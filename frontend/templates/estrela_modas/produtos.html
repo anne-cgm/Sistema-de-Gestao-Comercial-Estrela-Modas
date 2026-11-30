@@ -1213,7 +1213,10 @@
 </form>
 
           </label>
-          <a class="button" href="{% url 'novo_produto' %}">＋ Cadastrar produto</a>
+          <div class="grid-2" style="gap: 10px;">
+            <a class="button" href="{% url 'novo_produto' %}">＋ Cadastrar produto</a>
+            <a class="button button--outline" href="{% url 'estoque' %}">Controle de estoque</a>
+          </div>
           <p class="count">{{ produtos.count }} produto{{ produtos.count|pluralize }} cadastrado{{ produtos.count|pluralize }}</p>
           <div class="list">
             {% for produto in produtos %}
@@ -1222,20 +1225,29 @@
                 data-produto
                 data-nome-produto="{{ produto.nome_produto }}"
               >
-                {% if produto.qr_code %}
-                <a href="{{ produto.qr_code.url }}" target="_blank" title="Clique para ampliar ou imprimir" style="flex: 0 0 auto;">
-                <img
-                src="{{ produto.qr_code.url }}"
-                alt="QR {{ produto.sku }}"
-                style="width: 110px; height: 110px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: block;"
-                />
+                <a href="{% url 'produto_detalhes' produto.id %}" title="Ver detalhes de {{ produto.nome_produto }}" style="flex: 0 0 auto;">
+                  {% if produto.imagem %}
+                    <img
+                      src="{{ produto.imagem.url }}"
+                      alt="{{ produto.nome_produto }}"
+                      style="width: 110px; height: 110px; object-fit: cover; background: #fff; border: 1px solid var(--border); border-radius: 10px; display: block;"
+                    />
+                  {% else %}
+                    <div
+                      class="thumb"
+                      style="width: 110px; height: 110px; display: grid; place-items: center; text-align: center; padding: 8px; font-size: 11px; font-weight: 600; color: var(--muted);"
+                    >
+                      Sem foto
+                    </div>
+                  {% endif %}
                 </a>
-                {% else %}
-                <div class="thumb" style="width: 110px; height: 110px;"></div>
-                {% endif %}
 
                 <div class="row-main">
-                  <p class="row-title">{{ produto.nome_produto }}</p>
+                  <p class="row-title">
+                    <a href="{% url 'produto_detalhes' produto.id %}" style="color: var(--wine);">
+                      {{ produto.nome_produto }}
+                    </a>
+                  </p>
                   <p class="row-sub">{{ produto.sku }}{% if produto.tamanho %} · {{ produto.tamanho }}{% endif %}{% if produto.cor %} · {{ produto.cor }}{% endif %}</p>
                 </div>
                 <div>
