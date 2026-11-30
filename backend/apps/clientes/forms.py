@@ -52,7 +52,9 @@ class PagamentoDebitoForm(forms.ModelForm):
         required=False,
         choices=[
             ('', 'Selecione uma forma de pagamento'),
-            *PagamentoDebito.FormaPagamento.choices,
+            (PagamentoDebito.FormaPagamento.DINHEIRO, 'Dinheiro'),
+            (PagamentoDebito.FormaPagamento.PIX, 'PIX'),
+            (PagamentoDebito.FormaPagamento.CARTAO, 'Cartão'),
         ],
         widget=forms.Select(attrs={'class': 'select'}),
     )
