@@ -1263,13 +1263,77 @@
             </button>
             <div class="header-copy">
               <p class="brand">ESTRELA MODAS</p>
-              <h1 class="title">Registrar troca</h1>
-              <p class="subtitle">Calcule diferenças e gere créditos para o cliente.</p>
+              <h1 class="title">Trocas &amp; Créditos</h1>
+              <p class="subtitle">Consulte peças via QR Code, registre devoluções e emita cupons.</p>
             </div>
           </div>
           <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
         </header>
-        <div class="content">
+
+        <div class="content stack">
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert">
+                <p class="row-title" style="color: var(--wine);">{{ message }}</p>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          <!-- 1. Consulta de Peças via QR Code -->
+          <section class="card exchange-section" id="consulta-qr-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div>
+                <p class="eyebrow">Consulta rápida</p>
+                <h2 class="summary-title">Consultar peça via QR Code</h2>
+              </div>
+              <button type="button" class="button button--outline" id="btn-abrir-camera" style="width:auto;min-height:38px;padding:8px 12px;font-size:12px;">
+                Ler câmera
+              </button>
+            </div>
+
+            <div id="leitor-camera-wrap" hidden style="border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#1a070b;">
+                <div id="reader-qr" style="width:100%;"></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--cream);">
+                  <span class="row-sub" id="status-camera">Aponte a câmera para o QR Code da etiqueta...</span>
+                  <button type="button" id="btn-fechar-camera" style="border:0;background:none;color:var(--pink);font-weight:700;font-size:12px;cursor:pointer;">Fechar</button>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <input
+                type="text"
+                id="input-codigo-qr"
+                class="input"
+                placeholder="Escaneie o QR Code ou digite o SKU..."
+                autocomplete="off"
+              />
+              <button type="button" class="button" id="btn-buscar-qr" style="width:auto;padding:0 16px;">
+                Buscar
+              </button>
+            </div>
+
+            <div id="resultado-qr" hidden style="border:1px solid var(--gold);border-radius:14px;padding:12px;background:#fff8fa;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                <div>
+                  <p class="row-title" id="qr-nome" style="color:var(--wine);"></p>
+                  <p class="row-sub" id="qr-detalhes"></p>
+                  <p class="row-sub" id="qr-estoque" style="margin-top:4px;font-weight:600;"></p>
+                </div>
+                <strong id="qr-preco" style="color:var(--wine);font-size:15px;"></strong>
+              </div>
+              <div class="grid-2" style="gap:8px;margin-top:10px;">
+                <button type="button" class="button button--outline" id="btn-usar-devolvido" style="min-height:38px;font-size:12px;">
+                  Usar como devolvida
+                </button>
+                <button type="button" class="button" id="btn-usar-entregue" style="min-height:38px;font-size:12px;">
+                  Usar como nova peça
+                </button>
+              </div>
+            </div>
+            <p class="row-sub" id="erro-qr" hidden style="color:var(--pink);font-weight:600;"></p>
+          </section>
+
+          <!-- 2. Formulário de Registro de Troca -->
           <form class="exchange-form" data-formulario-troca method="post">
             {% csrf_token %}
             {% if form.non_field_errors %}
@@ -1290,20 +1354,19 @@
                 {{ form.venda.errors }}
               </label>
 
-              <p class="exchange-sale-summary">
+              <p class="exchange-sale-summary" id="resumo-venda-selecionada">
                 Selecione a venda que contém o produto apresentado para troca.
               </p>
             </section>
 
-            <section class="card exchange-section">
+            <section class="card exchange-section" id="bloco-cadastro-cliente">
               <div>
                 <p class="eyebrow">Cliente</p>
                 <h2 class="summary-title">Cadastro do cliente</h2>
               </div>
 
-              <p class="row-sub">
-                Se a venda já tiver um cliente cadastrado, ele será associado
-                automaticamente. Caso contrário, preencha os dados abaixo.
+              <p class="row-sub" id="info-cliente-venda">
+                Se a venda já tiver um cliente cadastrado, ele será associado automaticamente. Caso contrário, preencha os dados abaixo.
               </p>
 
               <label>
@@ -1350,7 +1413,7 @@
 
               <p class="row-sub">
                 O valor considerado será o preço atual do produto.
-                Deixe vazio caso o cliente queira receber o valor em crédito.
+                Deixe vazio caso o cliente queira receber todo o valor em cupom de crédito.
               </p>
             </section>
 
@@ -1366,9 +1429,8 @@
                 {{ form.credito_utilizado.errors }}
               </label>
 
-              <p class="row-sub">
-                O valor não pode ultrapassar o saldo disponível nem a diferença
-                que o cliente precisa pagar.
+              <p class="row-sub" id="info-saldo-credito">
+                O valor não pode ultrapassar o saldo disponível nem a diferença que o cliente precisa pagar.
               </p>
             </section>
 
@@ -1399,20 +1461,68 @@
             </section>
 
             <section class="card exchange-result">
-              <p class="stat-label">Resultado da troca</p>
-              <p class="exchange-result-value">
-                Os valores serão calculados ao confirmar a troca.
+              <p class="stat-label">Resumo financeiro da troca</p>
+              <p class="exchange-result-value" id="simulacao-resultado">
+                Selecione a venda e os itens para simular.
               </p>
-              <p class="row-sub">
-                O sistema registrará eventual crédito gerado, crédito utilizado
-                e pagamento adicional.
+              <p class="row-sub" id="simulacao-detalhe">
+                Ao confirmar, o estoque será atualizado e o cupom de crédito emitido automaticamente se houver saldo positivo.
               </p>
             </section>
 
-            <button class="button" type="submit">Confirmar troca</button>
+            <button class="button" type="submit">Confirmar troca e atualizar estoque</button>
           </form>
+
+          <!-- 3. Histórico de Trocas e Emissão de Cupons de Crédito -->
+          <p class="count" style="margin-top: 8px;">Trocas recentes &amp; Cupons emitidos</p>
+          <div class="list">
+            {% for troca in registros %}
+              <article class="card stack" style="padding: 14px; gap: 8px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <p class="row-title" style="color:var(--wine);">
+                      Troca #{{ troca.pk }} · {{ troca.cliente.nome_cliente|default:"Cliente não informado" }}
+                    </p>
+                    <p class="row-sub">
+                      Devolveu: <strong>{{ troca.produto_devolvido.nome_produto }}</strong>
+                      {% if troca.produto_entregue %}
+                        → Levou: <strong>{{ troca.produto_entregue.nome_produto }}</strong>
+                      {% else %}
+                        (Devolução integral em crédito)
+                      {% endif %}
+                    </p>
+                    <p class="row-sub">{{ troca.data_troca|date:"d/m/Y H:i" }} · {{ troca.motivo_troca|truncatechars:60 }}</p>
+                  </div>
+                  <div style="text-align:right;flex:0 0 auto;">
+                    {% if troca.cupom_credito > 0 %}
+                      <span style="display:inline-block;padding:3px 8px;border-radius:999px;background:#fff0f4;border:1px solid var(--gold);color:var(--wine);font-size:11px;font-weight:700;">
+                        Crédito R$ {{ troca.cupom_credito }}
+                      </span>
+                    {% elif troca.valor_pago > 0 %}
+                      <span class="row-sub" style="font-weight:700;color:var(--wine);">
+                        Pagou R$ {{ troca.valor_pago }}
+                      </span>
+                    {% else %}
+                      <span class="row-sub" style="font-weight:700;">Sem diferença</span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                {% if troca.cupom_credito > 0 %}
+                  <div style="display:flex;justify-content:flex-end;">
+                    <a href="{% url 'cupom_credito' troca.pk %}" class="button button--outline" style="width:auto;min-height:36px;padding:6px 14px;font-size:12px;">
+                      Emitir / Imprimir cupom de crédito
+                    </a>
+                  </div>
+                {% endif %}
+              </article>
+            {% empty %}
+              <p class="card" style="padding: 16px;">Nenhuma troca registrada ainda.</p>
+            {% endfor %}
+          </div>
         </div>
       </section>
+
       <button class="menu-backdrop" type="button" data-fundo-menu aria-label="Fechar menu" tabindex="-1" hidden></button>
       <nav class="nav" id="menu-principal" data-menu aria-label="Navegação principal">
         <div class="nav-top"><span>Menu principal</span><button class="menu-close" type="button" data-fechar-menu aria-label="Fechar menu">Fechar ×</button></div>
@@ -1429,6 +1539,221 @@
         </form>
       </nav>
     </main>
+
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <script type="module" src="{% static 'estrela_modas/shared.js' %}"></script>
+    <script id="dados-produtos" type="application/json">{{ produtos_json|default:"{}"|safe }}</script>
+    <script id="dados-vendas" type="application/json">{{ vendas_json|default:"{}"|safe }}</script>
+    <script>
+      (function () {
+        let PRODUTOS = {};
+        let VENDAS = {};
+        try {
+          PRODUTOS = JSON.parse(document.getElementById('dados-produtos').textContent || '{}');
+          VENDAS = JSON.parse(document.getElementById('dados-vendas').textContent || '{}');
+        } catch (e) {
+          console.error('Erro ao ler dados JSON:', e);
+        }
+
+        const URL_CONSULTA_QR = "{% url 'consultar_peca_qr' %}";
+        const inputQr = document.getElementById('input-codigo-qr');
+        const btnBuscarQr = document.getElementById('btn-buscar-qr');
+        const boxResultadoQr = document.getElementById('resultado-qr');
+        const msgErroQr = document.getElementById('erro-qr');
+        const selectVenda = document.getElementById('id_venda');
+        const selectDevolvido = document.getElementById('id_produto_devolvido');
+        const selectEntregue = document.getElementById('id_produto_entregue');
+        const inputCredito = document.getElementById('id_credito_utilizado');
+
+        let produtoQrAtual = null;
+
+        function formatarBRL(valor) {
+          return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function exibirProdutoEncontrado(prod) {
+          produtoQrAtual = prod;
+          document.getElementById('qr-nome').textContent = `${prod.nome} (${prod.sku})`;
+          const extras = [prod.categoria, prod.tamanho, prod.cor].filter(Boolean).join(' · ');
+          document.getElementById('qr-detalhes').textContent = extras || 'Sem variações cadastradas';
+          const qtd = prod.quantidade_estoque !== undefined ? prod.quantidade_estoque : prod.estoque;
+          document.getElementById('qr-estoque').textContent = `Estoque atual: ${qtd} un.`;
+          const preco = prod.preco_num !== undefined ? prod.preco_num : prod.preco;
+          document.getElementById('qr-preco').textContent = formatarBRL(preco);
+          msgErroQr.hidden = true;
+          boxResultadoQr.hidden = false;
+        }
+
+        function buscarLocalmente(termo) {
+          const t = termo.toLowerCase();
+          const lista = Object.values(PRODUTOS);
+          return (
+            lista.find((p) => (p.sku || '').toLowerCase() === t || String(p.id) === t) ||
+            lista.find((p) => (p.sku || '').toLowerCase().includes(t) || (p.nome || '').toLowerCase().includes(t))
+          );
+        }
+
+        async function consultarCodigo(codigo) {
+          const limpo = (codigo || '').trim();
+          if (!limpo) {
+            msgErroQr.textContent = 'Digite um SKU ou escaneie o QR Code.';
+            msgErroQr.hidden = false;
+            boxResultadoQr.hidden = true;
+            return;
+          }
+
+          msgErroQr.hidden = true;
+          boxResultadoQr.hidden = true;
+
+          // 1. Tenta localizar imediatamente nos produtos já carregados na página
+          const local = buscarLocalmente(limpo);
+          if (local) {
+            exibirProdutoEncontrado(local);
+            return;
+          }
+
+          // 2. Consulta no servidor (aceita conteúdo completo do QR Code ou URL)
+          try {
+            const resp = await fetch(`${URL_CONSULTA_QR}?codigo=${encodeURIComponent(limpo)}`);
+            const data = await resp.json();
+
+            if (!resp.ok || !data.encontrado) {
+              msgErroQr.textContent = data.erro || `Nenhuma peça encontrada para "${limpo}".`;
+              msgErroQr.hidden = false;
+              produtoQrAtual = null;
+              return;
+            }
+
+            exibirProdutoEncontrado(data.produto);
+          } catch (e) {
+            msgErroQr.textContent = `Nenhuma peça encontrada para "${limpo}".`;
+            msgErroQr.hidden = false;
+          }
+        }
+
+        btnBuscarQr.addEventListener('click', () => consultarCodigo(inputQr.value));
+        inputQr.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            consultarCodigo(inputQr.value);
+          }
+        });
+
+        document.getElementById('btn-usar-devolvido').addEventListener('click', () => {
+          if (produtoQrAtual && selectDevolvido) {
+            selectDevolvido.value = String(produtoQrAtual.id);
+            selectDevolvido.dispatchEvent(new Event('change'));
+          }
+        });
+
+        document.getElementById('btn-usar-entregue').addEventListener('click', () => {
+          if (produtoQrAtual && selectEntregue) {
+            selectEntregue.value = String(produtoQrAtual.id);
+            selectEntregue.dispatchEvent(new Event('change'));
+          }
+        });
+
+        // Leitor de QR Code via câmera
+        const btnAbrirCam = document.getElementById('btn-abrir-camera');
+        const btnFecharCam = document.getElementById('btn-fechar-camera');
+        const wrapCamera = document.getElementById('leitor-camera-wrap');
+        let html5QrCode = null;
+
+        async function pararCamera() {
+          if (html5QrCode) {
+            try {
+              await html5QrCode.stop();
+              html5QrCode.clear();
+            } catch (_) {}
+            html5QrCode = null;
+          }
+          wrapCamera.hidden = true;
+        }
+
+        btnFecharCam.addEventListener('click', pararCamera);
+
+        btnAbrirCam.addEventListener('click', async () => {
+          if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+            msgErroQr.textContent = 'A câmera exige acesso via HTTPS (use o link https:// gerado pelo túnel).';
+            msgErroQr.hidden = false;
+          return;
+        }
+
+        wrapCamera.hidden = false;
+        msgErroQr.hidden = true;
+
+        try {
+          html5QrCode = new Html5Qrcode('reader-qr');
+          await html5QrCode.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (textoLido) => {
+              inputQr.value = textoLido;
+              pararCamera();
+              consultarCodigo(textoLido);
+            }
+          );
+        } catch (err) {
+          wrapCamera.hidden = true;
+          msgErroQr.textContent = 'Não foi possível abrir a câmera. Verifique a permissão do navegador.';
+          msgErroQr.hidden = false;
+        }
+      });
+        // Simulação financeira em tempo real
+        function atualizarSimulacao() {
+          const vendaId = selectVenda ? selectVenda.value : '';
+          const devId = selectDevolvido ? selectDevolvido.value : '';
+          const entId = selectEntregue ? selectEntregue.value : '';
+          const credUso = parseFloat((inputCredito && inputCredito.value) || '0') || 0;
+
+          const vendaInfo = VENDAS[vendaId];
+          const infoCliente = document.getElementById('info-cliente-venda');
+          const infoSaldo = document.getElementById('info-saldo-credito');
+          const elRes = document.getElementById('simulacao-resultado');
+          const elDet = document.getElementById('simulacao-detalhe');
+
+          if (vendaInfo && vendaInfo.cliente_nome) {
+            infoCliente.innerHTML = `Cliente vinculado à venda: <strong>${vendaInfo.cliente_nome}</strong> (não é necessário preencher abaixo).`;
+            infoSaldo.innerHTML = `Saldo de crédito disponível do cliente: <strong>${formatarBRL(vendaInfo.saldo_credito)}</strong>.`;
+          } else {
+            infoCliente.textContent = 'Venda sem cliente vinculado. Preencha nome e telefone abaixo para registrar a troca.';
+            infoSaldo.textContent = 'O valor não pode ultrapassar o saldo disponível nem a diferença que o cliente precisa pagar.';
+          }
+
+          if (!vendaInfo || !devId) {
+            elRes.textContent = 'Selecione a venda e o produto devolvido para simular.';
+            elDet.textContent = 'Ao confirmar, o estoque será atualizado e o cupom de crédito emitido automaticamente se houver saldo positivo.';
+            return;
+          }
+
+          const precoDev = vendaInfo.itens[devId] !== undefined
+            ? vendaInfo.itens[devId]
+            : (PRODUTOS[devId] ? PRODUTOS[devId].preco : 0);
+          const precoEnt = entId && PRODUTOS[entId] ? PRODUTOS[entId].preco : 0;
+          const diferenca = precoDev - precoEnt;
+
+          if (diferenca > 0) {
+            elRes.textContent = `Cupom de crédito a emitir: ${formatarBRL(diferenca)}`;
+            elDet.textContent = `Devolvido (${formatarBRL(precoDev)}) − Nova peça (${formatarBRL(precoEnt)}). Um cupom de crédito será gerado para o cliente.`;
+          } else if (diferenca < 0) {
+            const faltaPagar = Math.max(Math.abs(diferenca) - credUso, 0);
+            elRes.textContent = `Diferença a pagar: ${formatarBRL(faltaPagar)}`;
+            elDet.textContent = `Nova peça (${formatarBRL(precoEnt)}) − Devolvido (${formatarBRL(precoDev)}) − Crédito usado (${formatarBRL(credUso)}).`;
+          } else {
+            elRes.textContent = 'Troca sem diferença de valor (R$ 0,00)';
+            elDet.textContent = `Os dois itens possuem o mesmo valor (${formatarBRL(precoDev)}).`;
+          }
+        }
+
+        [selectVenda, selectDevolvido, selectEntregue, inputCredito].forEach((el) => {
+          if (el) {
+            el.addEventListener('change', atualizarSimulacao);
+            el.addEventListener('input', atualizarSimulacao);
+          }
+        });
+
+        atualizarSimulacao();
+      })();
+    </script>
   </body>
 </html>

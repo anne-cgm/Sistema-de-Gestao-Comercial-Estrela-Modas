@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import F, Q
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.estoque.models import MovimentacaoEstoque
 from apps.usuarios.permissoes import exigir_permissao
@@ -31,8 +31,21 @@ def produtos(request):
     if estoque_baixo == '1':
         lista_produtos = lista_produtos.filter(quantidade_estoque__lte=F('estoque_minimo'))
 
-    categorias = Produto.objects.filter(ativo=True).exclude(categoria='').values_list('categoria', flat=True).distinct()
-    tamanhos = Produto.objects.filter(ativo=True).exclude(tamanho='').values_list('tamanho', flat=True).distinct()
+    categorias = (
+        Produto.objects.filter(ativo=True)
+        .exclude(categoria='')
+        .values_list('categoria', flat=True)
+        .distinct()
+        .order_by('categoria')
+    )
+
+    tamanhos = (
+        Produto.objects.filter(ativo=True)
+        .exclude(tamanho='')
+        .values_list('tamanho', flat=True)
+        .distinct()
+        .order_by('tamanho')
+    )
 
     return render(request, 'estrela_modas/produtos.html', {
         'produtos': lista_produtos,
@@ -48,7 +61,7 @@ def produtos(request):
 @login_required
 @exigir_permissao('produtos')
 def novo_produto(request):
-    form = ProdutoForm(request.POST or None)
+    form = ProdutoForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             produto = form.save()
@@ -62,3 +75,12 @@ def novo_produto(request):
         messages.success(request, 'Produto cadastrado com sucesso.')
         return redirect('produtos')
     return render(request, 'estrela_modas/novo_produto.html', {'form': form})
+
+
+@login_required
+@exigir_permissao('produtos')
+def produto_detalhes(request, produto_id):
+    produto = get_object_or_404(Produto, id=produto_id, ativo=True)
+    return render(request, 'estrela_modas/produto-detalhes.html', {
+        'produto': produto,
+    })
