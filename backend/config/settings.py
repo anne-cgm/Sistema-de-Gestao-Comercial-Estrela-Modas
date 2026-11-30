@@ -163,21 +163,26 @@ STATICFILES_DIRS = [
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+EMAIL_BACKEND_CONFIG = os.environ.get(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.smtp.EmailBackend',
+)
+
 MAILERS = {
     'default': {
-        'BACKEND': os.environ.get(
-            'EMAIL_BACKEND',
-            'django.core.mail.backends.smtp.EmailBackend',
-        ),
-        'OPTIONS': {
-            'host': os.environ.get('EMAIL_HOST', 'smtp.gmail.com'),
-            'port': int(os.environ.get('EMAIL_PORT', '587')),
-            'username': os.environ.get('EMAIL_HOST_USER', ''),
-            'password': os.environ.get('EMAIL_HOST_PASSWORD', ''),
-            'use_tls': os.environ.get('EMAIL_USE_TLS', 'True').lower() in {'true', '1', 'yes'},
-        },
+        'BACKEND': EMAIL_BACKEND_CONFIG,
     },
 }
+
+if EMAIL_BACKEND_CONFIG == 'django.core.mail.backends.smtp.EmailBackend':
+    MAILERS['default']['OPTIONS'] = {
+        'host': os.environ.get('EMAIL_HOST', 'smtp-relay.brevo.com'),
+        'port': int(os.environ.get('EMAIL_PORT', '587')),
+        'username': os.environ.get('EMAIL_HOST_USER', ''),
+        'password': os.environ.get('EMAIL_HOST_PASSWORD', ''),
+        'use_tls': os.environ.get('EMAIL_USE_TLS', 'True').lower()
+        in {'true', '1', 'yes'},
+    }
 DEFAULT_FROM_EMAIL = os.environ.get(
     'DEFAULT_FROM_EMAIL',
     os.environ.get('EMAIL_HOST_USER', 'noreply@estrelamodas.local'),
@@ -187,3 +192,9 @@ import os
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'estrela-modas-rate-limit',
+    }
+}

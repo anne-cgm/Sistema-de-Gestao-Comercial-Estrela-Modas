@@ -1192,6 +1192,7 @@
         .phone.menu-fechado:has(.nav) .screen { grid-column: 1; }
       }
         </style>
+    <link rel="stylesheet" href="{% static 'estrela_modas/password-toggle.css' %}" />
   </head>
   <body>
     <main class="phone">
@@ -1231,9 +1232,9 @@
         </div>
       </section>
     </main>
-      <dialog class="recovery-dialog" data-recuperar-senha data-url="{% url 'api_recuperar_senha_com_codigo' %}" aria-labelledby="titulo-recuperacao" aria-describedby="orientacao-recuperacao">
+      <dialog class="recovery-dialog" data-recuperar-senha data-url="{% url 'api_recuperar_senha_com_codigo' %}" data-url-solicitar="{% url 'api_solicitar_codigo_recuperacao' %}" data-url-validar="{% url 'api_validar_codigo_recuperacao' %}" aria-labelledby="titulo-recuperacao" aria-describedby="orientacao-recuperacao">
       <h2 id="titulo-recuperacao">Esqueceu sua senha?</h2>
-      <p id="orientacao-recuperacao">Use seu e-mail e o código de recuperação fornecido pelo administrador.</p>
+      <p id="orientacao-recuperacao">Informe seu e-mail cadastrado. Enviaremos um código de recuperação caso exista uma conta ativa com esse enderenço.</p>
       <p class="recovery-result" data-resultado-recuperacao role="status" hidden></p>
       <section data-etapa-email-recuperacao>
         <form class="recovery-form" data-formulario-email-recuperacao>
@@ -1243,7 +1244,7 @@
           </label>
             <button class="button" type="submit">Continuar</button>
         </form>
-        <p class="recovery-preview">Se você esqueceu o código, peça ao administrador para gerar um novo.</p>
+        <p class="recovery-preview">O código será enviado para o e-mail cadastrado na sua conta.</p>
       </section>
       <section data-etapa-codigo-recuperacao hidden>
         <form class="recovery-form" data-formulario-codigo-recuperacao>
@@ -1256,7 +1257,7 @@
             <button class="recovery-cancel" type="button" data-voltar-etapa-recuperacao="email">Voltar</button>
           </div>
         </form>
-        <p class="recovery-preview">O código é de uso único e expira em 24 horas.</p>
+        <p class="recovery-preview">O código é de uso único e expira em 15 minutos.</p>
       </section>
       <section data-etapa-senha-recuperacao hidden>
         <form class="recovery-form" data-formulario-senha-recuperacao>
@@ -1277,6 +1278,7 @@
       </section>
       <button class="recovery-cancel" type="button" data-fechar-recuperacao>Cancelar</button>
     </dialog>
+    <script type="module" src="{% static 'estrela_modas/password-toggle.js' %}"></script>
     <script type="module" src="{% static 'estrela_modas/login.js' %}"></script>
   </body>
 </html>

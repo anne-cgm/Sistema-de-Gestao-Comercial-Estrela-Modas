@@ -4,6 +4,7 @@ import test from 'node:test'
 import { calcularNovoEstoque, calcularValorCompra } from '../frontend/static/estrela_modas/compras.js'
 import { produtoComEstoqueBaixo } from '../frontend/static/estrela_modas/estoque.js'
 import iniciarLogin, { validarLogin } from '../frontend/static/estrela_modas/login.js'
+import iniciarAlternanciaSenha from '../frontend/static/estrela_modas/password-toggle.js'
 import { calcularTotalVenda, formatarMoeda } from '../frontend/static/estrela_modas/nova_venda.js'
 import { buscarProduto } from '../frontend/static/estrela_modas/produtos.js'
 import { iniciarValidacaoObrigatoriaEmPortugues } from '../frontend/static/estrela_modas/shared.js'
@@ -17,6 +18,67 @@ test('validarLogin rejeita campos vazios', () => {
   assert.equal(validarLogin('   ', '123456'), false)
   assert.equal(validarLogin('kamila', '   '), false)
   assert.equal(validarLogin('', ''), false)
+})
+
+test('alternância da senha mostra e oculta o valor digitado', () => {
+  const atributos = {}
+  const eventos = {}
+  const toggle = {
+    dataset: {},
+    setAttribute(nome, valor) {
+      atributos[nome] = valor
+    },
+    addEventListener(nome, manipulador) {
+      eventos[nome] = manipulador
+    },
+  }
+  const wrapper = {
+    append(elemento) {
+      this.elemento = elemento
+    },
+  }
+  const input = {
+    type: 'password',
+    before(elemento) {
+      this.wrapper = elemento
+    },
+    focus() {
+      this.focused = true
+    },
+  }
+  const documentoAnterior = globalThis.document
+
+  globalThis.document = {
+    querySelectorAll() {
+      return [input]
+    },
+    createElement(tag) {
+      return tag === 'span' ? wrapper : toggle
+    },
+  }
+
+  try {
+    iniciarAlternanciaSenha()
+    assert.equal(wrapper.elemento, toggle)
+    assert.equal(atributos['aria-label'], 'Mostrar senha')
+
+    eventos.click()
+    assert.equal(input.type, 'text')
+    assert.equal(atributos['aria-label'], 'Ocultar senha')
+    assert.equal(atributos['aria-pressed'], 'true')
+
+    eventos.click()
+    assert.equal(input.type, 'password')
+    assert.equal(atributos['aria-label'], 'Mostrar senha')
+    assert.equal(atributos['aria-pressed'], 'false')
+    assert.equal(input.focused, true)
+  } finally {
+    if (documentoAnterior === undefined) {
+      delete globalThis.document
+    } else {
+      globalThis.document = documentoAnterior
+    }
+  }
 })
 
 test('mensagens nativas de campos obrigatórios aparecem em português', () => {
@@ -109,7 +171,7 @@ test('diálogo de exclusão do cliente abre e pode ser cancelado', () => {
   }
 })
 
-test('o diálogo avança entre etapas e rejeita senhas diferentes', () => {
+test('o diálogo valida e-mail e código antes de rejeitar senhas diferentes', async () => {
   const criarBotao = (dataset = {}) => ({
     dataset,
     addEventListener(evento, manipulador) {
@@ -130,8 +192,11 @@ test('o diálogo avança entre etapas e rejeita senhas diferentes', () => {
         campo.value = ''
       })
     },
-    submit() {
-      this.manipulador({ preventDefault() {} })
+    querySelector() {
+      return { disabled: false }
+    },
+    async submit() {
+      await this.manipulador({ preventDefault() {} })
     },
   })
   const criarEtapa = () => ({
@@ -171,6 +236,10 @@ test('o diálogo avança entre etapas e rejeita senhas diferentes', () => {
   }
   const dialogo = {
     open: false,
+    dataset: {
+      urlSolicitar: '/api/recuperar-senha/solicitar/',
+      urlValidar: '/api/recuperar-senha/validar/',
+    },
     addEventListener(evento, manipulador) {
       this.manipuladores ??= {}
       this.manipuladores[evento] = manipulador
@@ -195,11 +264,25 @@ test('o diálogo avança entre etapas e rejeita senhas diferentes', () => {
     '[data-recuperar-senha]': dialogo,
   }
   const documentoAnterior = globalThis.document
+  const fetchAnterior = globalThis.fetch
+  const requisicoes = []
 
   globalThis.document = {
     querySelector(seletor) {
+      if (seletor === '[name="csrfmiddlewaretoken"]') {
+        return { value: 'token-csrf-teste' }
+      }
       return elementos[seletor] ?? null
     },
+  }
+  globalThis.fetch = async (url, opcoes) => {
+    requisicoes.push({ url, opcoes, dados: JSON.parse(opcoes.body) })
+    return {
+      ok: true,
+      async json() {
+        return { mensagem: 'Se a conta existir, enviaremos as instruções.' }
+      },
+    }
   }
 
   try {
@@ -210,18 +293,25 @@ test('o diálogo avança entre etapas e rejeita senhas diferentes', () => {
     assert.equal(etapaEmail.hidden, false)
 
     campoEmail.value = 'teste@example.com'
-    formularioEmail.submit()
+    await formularioEmail.submit()
     assert.equal(etapaCodigo.hidden, false)
-    assert.match(resultado.textContent, /código de recuperação/)
+    assert.match(resultado.textContent, /instruções/)
+    assert.equal(requisicoes[0].url, dialogo.dataset.urlSolicitar)
+    assert.deepEqual(requisicoes[0].dados, { email: 'teste@example.com' })
 
     campoCodigo.value = '123456'
-    formularioCodigo.submit()
+    await formularioCodigo.submit()
     assert.equal(etapaSenha.hidden, false)
-    assert.match(resultado.textContent, /nova senha/)
+    assert.match(resultado.textContent, /Código validado/)
+    assert.equal(requisicoes[1].url, dialogo.dataset.urlValidar)
+    assert.deepEqual(requisicoes[1].dados, {
+      email: 'teste@example.com',
+      codigo: '123456',
+    })
 
     campoNovaSenha.value = 'Senha123'
     campoConfirmacao.value = 'SenhaDiferente'
-    formularioSenha.submit()
+    await formularioSenha.submit()
     assert.match(resultado.textContent, /não são iguais/)
 
     botaoFechar.click()
@@ -232,6 +322,11 @@ test('o diálogo avança entre etapas e rejeita senhas diferentes', () => {
       delete globalThis.document
     } else {
       globalThis.document = documentoAnterior
+    }
+    if (fetchAnterior === undefined) {
+      delete globalThis.fetch
+    } else {
+      globalThis.fetch = fetchAnterior
     }
   }
 })
