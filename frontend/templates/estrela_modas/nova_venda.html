@@ -1249,6 +1249,90 @@
   font-size: 16px;
   line-height: 1;
 }
+
+.cliente-combo { position: relative; }
+.cliente-lista {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(88 13 24 / 12%);
+}
+.cliente-lista[hidden],
+.cliente-opcao[hidden] { display: none; }
+.cliente-opcao {
+  padding: 12px 16px;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+.cliente-opcao:hover,
+.cliente-opcao.is-ativa { background: var(--light-pink); color: var(--wine); }
+.cliente-opcao[aria-selected="true"] { color: var(--wine); font-weight: 600; }
+
+.popup-produto { width: min(440px, calc(100% - 32px)); }
+.popup-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.popup-topo h2 { margin: 0; }
+.popup-fechar {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--wine);
+  font-size: 18px;
+  line-height: 1;
+}
+.produto-lista {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+.produto-opcao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.produto-opcao:last-child { border-bottom: 0; }
+.produto-opcao:hover { background: var(--light-pink); }
+.produto-opcao strong { font-size: 14px; color: var(--text); }
+.produto-opcao span,
+.produto-vazio { font-size: 12px; color: var(--muted); }
+.popup-produto .form-error { margin: 10px 0 0; }
+.produto-escolhido {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fcf9f3;
+}
+.produto-escolhido strong { display: block; color: var(--wine); }
+.produto-escolhido span { font-size: 12px; color: var(--muted); }
+.produto-escolhido .button { margin-top: 0; }
     </style>
   </head>
   <body>
@@ -1280,11 +1364,18 @@
             </div>
           {% endfor %}
 
-          <label>
+          <div class="campo-cliente" data-cliente data-url="{% url 'api_buscar_clientes' %}">
             <span class="form-label">Cliente (opcional)</span>
-            {{ form.cliente }}
-            {{ form.cliente.errors }}
-          </label>
+            <div class="cliente-combo">
+              <input type="text" class="input" placeholder="Pesquisar ou escolher cliente" autocomplete="off"
+                data-cliente-busca role="combobox" aria-expanded="false" aria-controls="lista-clientes"
+                value="{{ cliente_inicial.nome_cliente|default:'' }}">
+              <ul class="cliente-lista" id="lista-clientes" role="listbox" hidden data-cliente-lista></ul>
+            </div>
+            <input type="hidden" name="cliente" value="{{ cliente_inicial.pk|default:'' }}" data-cliente-id>
+              {{ form.cliente.errors }}
+            </div>
+
 
           <button type="button" class="button" data-abrir-popup>+ Adicionar produto</button>
 
@@ -1295,10 +1386,10 @@
             {{ itens_formset.non_form_errors }}
           </section>
 
-          <div data-hidden></div>
+          <div data-hidden>{{ itens_formset.management_form }}</div>
 
           <label>
-            <span class="form-label">Desconto</span>
+            <span class="form-label">Desconto em reais</span>
             {{ form.desconto_aplicado }}
             {{ form.desconto_aplicado.errors }}
           </label>
@@ -1357,6 +1448,30 @@
         </form>
       </nav>
     </main>
+    <dialog class="recovery-dialog popup-produto" data-popup-produto data-url="{% url 'api_buscar_produtos' %}">
+  <div class="popup-topo">
+    <h2>Adicionar produto</h2>
+    <button type="button" class="popup-fechar" data-fechar-popup aria-label="Fechar">×</button>
+  </div>
+
+  <input type="search" class="input" placeholder="Buscar por nome ou código" autocomplete="off" data-produto-busca>
+
+  <ul class="produto-lista" data-produto-lista hidden></ul>
+
+  <p class="form-error" data-produto-erro hidden></p>
+
+  <div class="produto-escolhido" data-produto-escolhido hidden>
+    <div>
+      <strong data-produto-nome></strong>
+      <span data-produto-info></span>
+    </div>
+    <label>
+      <span class="form-label">Quantidade</span>
+      <input type="number" class="input" min="1" step="1" value="1" data-produto-quantidade>
+    </label>
+    <button type="button" class="button" data-confirmar-produto>Adicionar à venda</button>
+  </div>
+</dialog>
     <script type="module" src="{% static 'estrela_modas/nova_venda.js' %}"></script>
   </body>
 </html>

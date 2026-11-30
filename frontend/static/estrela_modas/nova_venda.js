@@ -24,6 +24,9 @@ export default function iniciarNovaVenda() {
   const form = document.querySelector("[data-form-venda]")
   if (!form) return
 
+  iniciarCampoCliente(form)
+  iniciarPopupProduto()
+
   // Cada item: { produtoId, nome, preco, quantidade }
   const itens = []
 
@@ -159,7 +162,7 @@ export default function iniciarNovaVenda() {
     botao.addEventListener("click", () => popup.close())
   })
 
-  // O popup de produto (próxima etapa) deve disparar este evento ao confirmar:
+  // O popup de produto dispara este evento ao confirmar:
   // document.dispatchEvent(new CustomEvent("venda:adicionar-item", {
   //   detail: { produtoId, nome, preco, quantidade }
   // }))
@@ -168,6 +171,271 @@ export default function iniciarNovaVenda() {
   // Estado inicial
   selecionarForma(formaInput.value || "pix")
   atualizarTudo()
+}
+
+// Campo de cliente: pesquisa no servidor enquanto o usuário digita
+function iniciarCampoCliente(form) {
+  const campo = form.querySelector("[data-cliente]")
+  if (!campo) return
+
+  const busca = campo.querySelector("[data-cliente-busca]")
+  const lista = campo.querySelector("[data-cliente-lista]")
+  const valorId = campo.querySelector("[data-cliente-id]")
+  const url = campo.dataset.url
+  const padrao = { id: "", nome: "Consumidor não identificado" }
+
+  let nomeEscolhido = busca.value.trim() || padrao.nome
+  let temporizador = null
+  let controle = null
+
+  function desenhar(resultados) {
+    lista.replaceChildren()
+    ;[padrao, ...resultados].forEach((cliente) => {
+      const item = document.createElement("li")
+      item.className = "cliente-opcao"
+      item.setAttribute("role", "option")
+      item.dataset.id = cliente.id
+      item.textContent = cliente.nome // textContent evita injeção de HTML
+      item.setAttribute("aria-selected", String(String(cliente.id) === valorId.value))
+      lista.append(item)
+    })
+  }
+
+  function abrir() {
+    lista.hidden = false
+    busca.setAttribute("aria-expanded", "true")
+  }
+
+  function fechar() {
+    lista.hidden = true
+    busca.setAttribute("aria-expanded", "false")
+    busca.value = nomeEscolhido // sem escolha nova, volta ao cliente anterior
+  }
+
+  function selecionar(item) {
+    valorId.value = item.dataset.id
+    nomeEscolhido = item.textContent
+    fechar()
+  }
+
+  async function buscar(termo) {
+    controle?.abort() // cancela a busca anterior
+    controle = new AbortController()
+    try {
+      const resposta = await fetch(`${url}?q=${encodeURIComponent(termo)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+        signal: controle.signal,
+      })
+      if (!resposta.ok) return
+      const dados = await resposta.json()
+      desenhar(dados.resultados)
+      abrir()
+    } catch (erro) {
+      if (erro.name !== "AbortError") {
+        desenhar([])
+        abrir()
+      }
+    }
+  }
+
+  busca.addEventListener("focus", () => {
+    busca.select()
+    buscar("") // ao abrir, mostra os primeiros clientes
+  })
+
+  // Espera 250 ms depois da última tecla antes de consultar o servidor
+  busca.addEventListener("input", () => {
+    clearTimeout(temporizador)
+    temporizador = setTimeout(() => buscar(busca.value.trim()), 250)
+  })
+
+  busca.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter") {
+      evento.preventDefault() // não envia o formulário
+      const primeiro = lista.querySelector("[data-id]")
+      if (primeiro && !lista.hidden) selecionar(primeiro)
+    } else if (evento.key === "Escape") {
+      fechar()
+    }
+  })
+
+  // Mantém o foco no campo ao clicar na lista
+  lista.addEventListener("pointerdown", (evento) => evento.preventDefault())
+
+  lista.addEventListener("click", (evento) => {
+    const item = evento.target.closest("[data-id]")
+    if (item) selecionar(item)
+  })
+
+  busca.addEventListener("blur", fechar)
+
+  // Estado inicial: se a página voltou com erro, o nome já aparece
+  busca.value = nomeEscolhido
+}
+
+// Popup de adicionar produto: pesquisa por nome ou código e envia o item para a venda
+// Popup de adicionar produto: pesquisa por nome ou código e envia o item para a venda
+function iniciarPopupProduto() {
+  const popup = document.querySelector("[data-popup-produto]")
+  if (!popup) return
+
+  const url = popup.dataset.url
+  const busca = popup.querySelector("[data-produto-busca]")
+  const lista = popup.querySelector("[data-produto-lista]")
+  const erroEl = popup.querySelector("[data-produto-erro]")
+  const escolhido = popup.querySelector("[data-produto-escolhido]")
+  const nomeEl = popup.querySelector("[data-produto-nome]")
+  const infoEl = popup.querySelector("[data-produto-info]")
+  const quantidadeEl = popup.querySelector("[data-produto-quantidade]")
+  const confirmar = popup.querySelector("[data-confirmar-produto]")
+
+  let produtoAtual = null
+  let temporizador = null
+  let controle = null
+
+  function mostrarErro(mensagem) {
+    erroEl.textContent = mensagem
+    erroEl.hidden = false
+  }
+
+  function limpar() {
+    busca.value = ""
+    lista.hidden = true
+    lista.replaceChildren()
+    escolhido.hidden = true
+    erroEl.hidden = true
+    produtoAtual = null
+  }
+
+  function selecionar(produto) {
+    produtoAtual = produto
+    nomeEl.textContent = produto.nome
+    infoEl.textContent = `${produto.sku} · ${formatarMoeda(produto.preco)} · ${produto.estoque} em estoque`
+    quantidadeEl.max = produto.estoque
+    quantidadeEl.value = 1
+    erroEl.hidden = true
+    escolhido.hidden = false
+    lista.hidden = true
+    quantidadeEl.focus()
+  }
+
+  function desenhar(produtos) {
+    lista.replaceChildren()
+
+    if (produtos.length === 0) {
+      const vazio = document.createElement("li")
+      vazio.className = "produto-vazio"
+      vazio.textContent = "Nenhum produto encontrado."
+      lista.append(vazio)
+    }
+
+    produtos.forEach((produto) => {
+      const item = document.createElement("li")
+      item.className = "produto-opcao"
+
+      const nome = document.createElement("strong")
+      nome.textContent = produto.nome // textContent evita injeção de HTML
+
+      const detalhe = document.createElement("span")
+      detalhe.textContent = `${produto.sku} · ${formatarMoeda(produto.preco)} · ${produto.estoque} em estoque`
+
+      item.append(nome, detalhe)
+      item.addEventListener("click", () => selecionar(produto))
+      lista.append(item)
+    })
+
+    lista.hidden = false
+  }
+
+  // Consulta o servidor para o termo informado.
+  // Devolve a lista do termo, ou null se a busca foi cancelada ou falhou.
+  async function buscar(termo) {
+    controle?.abort() // cancela a busca anterior
+    controle = new AbortController()
+    try {
+      const resposta = await fetch(`${url}?q=${encodeURIComponent(termo)}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+        signal: controle.signal,
+      })
+      if (!resposta.ok) {
+        mostrarErro("Não foi possível buscar produtos.")
+        return null
+      }
+      const dados = await resposta.json()
+      return dados.resultados
+    } catch (erro) {
+      if (erro.name !== "AbortError") mostrarErro("Não foi possível buscar produtos.")
+      return null
+    }
+  }
+
+  // Pesquisa enquanto o usuário digita e mostra a lista
+  async function pesquisar(termo) {
+    const encontrados = await buscar(termo)
+    if (encontrados === null) return
+    desenhar(encontrados)
+  }
+
+  // Ao focar no campo, mostra os primeiros produtos
+  busca.addEventListener("focus", () => pesquisar(busca.value.trim()))
+
+  busca.addEventListener("input", () => {
+    escolhido.hidden = true
+    produtoAtual = null
+    clearTimeout(temporizador)
+    temporizador = setTimeout(() => pesquisar(busca.value.trim()), 250)
+  })
+
+  // Enter busca o termo digitado agora, sem usar a lista anterior
+  busca.addEventListener("keydown", async (evento) => {
+    if (evento.key !== "Enter") return
+    evento.preventDefault()
+    clearTimeout(temporizador)
+
+    const termo = busca.value.trim()
+    if (!termo) return
+
+    const encontrados = await buscar(termo)
+    if (encontrados === null) return
+    desenhar(encontrados)
+
+    // Só escolhe sozinho se o código bater exatamente ou se houver um único resultado
+    const termoMinusculo = termo.toLowerCase()
+    const exato = encontrados.find((produto) => produto.sku.toLowerCase() === termoMinusculo)
+    if (exato) {
+      selecionar(exato)
+    } else if (encontrados.length === 1) {
+      selecionar(encontrados[0])
+    }
+    // Com vários resultados e sem código exato, a lista fica aberta para o usuário escolher
+  })
+
+  confirmar.addEventListener("click", () => {
+    if (!produtoAtual) return
+    const quantidade = Number(quantidadeEl.value)
+    if (!Number.isInteger(quantidade) || quantidade < 1) {
+      mostrarErro("Informe uma quantidade válida.")
+      return
+    }
+    if (quantidade > produtoAtual.estoque) {
+      mostrarErro(`Só há ${produtoAtual.estoque} unidade(s) em estoque.`)
+      return
+    }
+    document.dispatchEvent(new CustomEvent("venda:adicionar-item", {
+      detail: {
+        produtoId: produtoAtual.id,
+        nome: produtoAtual.nome,
+        preco: produtoAtual.preco,
+        quantidade,
+      },
+    }))
+    popup.close()
+  })
+
+  // Ao fechar pelo ×, pelo Esc ou pelo botão, limpa o popup para a próxima vez
+  popup.addEventListener("close", limpar)
 }
 
 if (typeof document !== "undefined") iniciarNovaVenda()
