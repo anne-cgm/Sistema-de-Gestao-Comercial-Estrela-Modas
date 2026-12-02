@@ -3,6 +3,12 @@
 # Escolhe a imagem base do Python
 FROM python:3.14-slim
 
+# Atualiza os pacotes do sistema operacional
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # Define a pasta de trabalho dentro do container
 WORKDIR /app 
 

@@ -71,7 +71,7 @@ jobs:
         run: npm run build
 
       - name: Construir imagem Docker
-        run: docker build --tag estrela-modas:ci .
+        run: docker build --pull --tag estrela-modas:ci .
 
       # Escaneamento de vulnerabilidades da imagem Docker
       - name: Analisar imagem Docker com Trivy
