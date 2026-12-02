@@ -19,14 +19,16 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .models import (
-    ConfiguracaoPermissoesFuncionarios,
     RegistroAuditoria,
     Usuario,
+    limpar_registros_auditoria_expirados,
+    limite_retencao_auditoria,
     registrar_auditoria,
 )
 from .permissoes import (
     PERMISSOES_FUNCIONARIO,
     PERMISSOES_DISPONIVEIS,
+    PERMISSOES_FIXAS_FUNCIONARIOS,
     PAGINAS_PERMITIDAS,
     permissoes_ativas_do_funcionario,
 )
@@ -278,7 +280,11 @@ def api_auditoria(request):
         limite = min(100, max(1, int(request.GET.get('limite', 100))))
     except (TypeError, ValueError):
         return JsonResponse({'erro': 'A paginação informada é inválida.'}, status=400)
-    todos = RegistroAuditoria.objects.all()
+    limpar_registros_auditoria_expirados()
+    # Não mostra registros de navegação nem alterações com mais de 12 meses.
+    todos = RegistroAuditoria.objects.exclude(acao='acesso_pagina').filter(
+        criado_em__gte=limite_retencao_auditoria(),
+    )
     mes = request.GET.get('mes', '').strip()
     login = request.GET.get('usuario', '').strip()
     if mes:
@@ -299,9 +305,14 @@ def api_auditoria(request):
     if login:
         todos = todos.filter(login_usuario=login)
 
-    usuarios = RegistroAuditoria.objects.order_by().values_list(
-        'login_usuario', 'nome_usuario'
-    ).distinct().order_by('nome_usuario', 'login_usuario')
+    usuarios = (
+        RegistroAuditoria.objects.exclude(acao='acesso_pagina')
+        .filter(criado_em__gte=limite_retencao_auditoria())
+        .order_by()
+        .values_list('login_usuario', 'nome_usuario')
+        .distinct()
+        .order_by('nome_usuario', 'login_usuario')
+    )
     todos = todos.order_by('-criado_em', '-pk')
     total = todos.count()
     registros = todos.select_related('usuario')[offset:offset + limite]
@@ -324,32 +335,13 @@ def api_auditoria(request):
     })
 
 
-@require_http_methods(['GET', 'PUT'])
+@require_http_methods(['GET'])
 @_administrador_api
 def api_permissoes_funcionarios(request):
-    configuracao, _ = ConfiguracaoPermissoesFuncionarios.objects.get_or_create(pk=1)
-    if request.method == 'GET':
-        return JsonResponse({
-            'permissoes': configuracao.permissoes,
-            'opcoes': PAGINAS_PERMITIDAS,
-        })
-
-    dados = _ler_json(request)
-    permissoes = dados.get('permissoes') if dados else None
-    if not isinstance(permissoes, list) or any(
-        not isinstance(item, str) for item in permissoes
-    ):
-        return JsonResponse({'erro': 'Envie uma lista de permissões válida.'}, status=400)
-    desconhecidas = sorted(set(permissoes) - PERMISSOES_DISPONIVEIS)
-    if desconhecidas:
-        return JsonResponse({
-            'erro': 'Há permissões desconhecidas.',
-            'itens': desconhecidas,
-        }, status=400)
-
-    configuracao.permissoes = sorted(set(permissoes))
-    configuracao.save(update_fields=['permissoes', 'atualizado_em'])
-    return JsonResponse({'permissoes': configuracao.permissoes})
+    return JsonResponse({
+        'permissoes': sorted(PERMISSOES_FIXAS_FUNCIONARIOS),
+        'opcoes': PAGINAS_PERMITIDAS,
+    })
 
 
 @login_required

@@ -5,9 +5,6 @@ from functools import wraps
 from django.contrib import messages
 from django.shortcuts import redirect
 
-from .models import ConfiguracaoPermissoesFuncionarios
-
-
 PAGINAS_PERMITIDAS = (
     {'chave': 'dashboard', 'nome': 'Dashboard', 'descricao': 'Indicadores e resumo da loja.'},
     {'chave': 'produtos', 'nome': 'Produtos', 'descricao': 'Catálogo e cadastro de produtos.'},
@@ -21,6 +18,10 @@ PAGINAS_PERMITIDAS = (
     {'chave': 'relatorios', 'nome': 'Relatórios', 'descricao': 'Resumo e relatórios do sistema.'},
 )
 PERMISSOES_DISPONIVEIS = frozenset(pagina['chave'] for pagina in PAGINAS_PERMITIDAS)
+PERMISSOES_FIXAS_FUNCIONARIOS = PERMISSOES_DISPONIVEIS - {
+    'despesas',
+    'relatorios',
+}
 
 PERMISSOES_FUNCIONARIO = {
     modulo: frozenset({'ler', 'inserir', 'editar', 'excluir'})
@@ -39,14 +40,8 @@ ACOES_POR_METODO = {
 
 
 def permissoes_ativas_do_funcionario():
-    """Retorna os módulos atualmente habilitados pelo administrador."""
-    permissoes = (
-        ConfiguracaoPermissoesFuncionarios.objects
-        .filter(pk=1)
-        .values_list('permissoes', flat=True)
-        .first()
-    )
-    return set(permissoes or [])
+    """Retorna o conjunto fixo de módulos disponíveis para funcionários."""
+    return set(PERMISSOES_FIXAS_FUNCIONARIOS)
 
 
 def acoes_ativas_do_funcionario():
