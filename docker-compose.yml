@@ -14,8 +14,8 @@ services:
     environment:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
-      DEBUG: "True"
-      ALLOWED_HOSTS: "localhost,127.0.0.1"
+      DEBUG: "${DEBUG:-True}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1}"
 
     ports:
       - "8000:8000"
