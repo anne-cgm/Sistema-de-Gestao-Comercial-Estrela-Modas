@@ -12,6 +12,7 @@ from apps.clientes.forms import ClienteForm
 from apps.clientes.models import Cliente, MovimentacaoCredito
 from apps.estoque.models import MovimentacaoEstoque
 from apps.produtos.models import Produto
+from apps.usuarios.models import registrar_auditoria
 from apps.usuarios.permissoes import exigir_permissao
 from apps.vendas.models import ItemVenda, Venda
 
@@ -20,7 +21,7 @@ from .models import Troca
 
 
 @login_required
-@exigir_permissao('trocas')
+@exigir_permissao('trocas', acoes_por_metodo={'GET': 'ler', 'POST': 'editar'})
 def trocas(request):
     form = TrocaForm(request.POST or None)
     cliente_form = ClienteForm(
@@ -32,6 +33,7 @@ def trocas(request):
         dados = form.cleaned_data
         venda_selecionada = dados['venda']
 
+        # Se a venda não tiver cliente, exige o cadastro.
         if not venda_selecionada.cliente and not cliente_form.is_valid():
             pass
         else:
@@ -173,6 +175,22 @@ def trocas(request):
                             quantidade=1,
                             motivo=f'Produto entregue na troca #{troca.pk}',
                         )
+                    registrar_auditoria(
+                        request,
+                        'troca_registrada',
+                        f'Registrou a troca #{troca.pk}.',
+                        entidade='troca',
+                        entidade_id=troca.pk,
+                        detalhes={
+                            'cliente': cliente.nome_cliente,
+                            'produto_devolvido': devolvido.nome_produto,
+                            'produto_entregue': entregue.nome_produto if entregue else None,
+                            'credito_gerado': str(troca.cupom_credito),
+                            'credito_utilizado': str(troca.credito_utilizado),
+                            'valor_pago': str(troca.valor_pago),
+                            'forma_pagamento': troca.get_forma_pagamento_display() if troca.forma_pagamento else None,
+                        },
+                    )
             except ValueError as erro:
                 form.add_error(None, str(erro))
             else:

@@ -48,7 +48,7 @@ def clientes(request):
 
 
 @login_required
-@exigir_permissao('clientes')
+@exigir_permissao('clientes', acoes_por_metodo={'GET': 'ler', 'POST': 'editar'})
 def cliente_detalhes(request, pk):
     cliente = get_object_or_404(
         Cliente.objects.prefetch_related(
@@ -82,7 +82,7 @@ def cliente_detalhes(request, pk):
 
 @login_required
 @require_POST
-@exigir_permissao('clientes')
+@exigir_permissao('clientes', acao='excluir')
 def excluir_cliente(request, pk):
     cliente = get_object_or_404(Cliente, pk=pk)
     
@@ -116,7 +116,7 @@ def excluir_cliente(request, pk):
 
 
 @login_required
-@exigir_permissao('clientes')
+@exigir_permissao('clientes', acao='inserir')
 def novo_cliente(request):
     form = ClienteForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
@@ -127,7 +127,7 @@ def novo_cliente(request):
 
 
 @login_required
-@exigir_permissao('debitos')
+@exigir_permissao('debitos', acoes_por_metodo={'GET': 'ler', 'POST': 'editar'})
 def debitos(request):
     form = PagamentoDebitoForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():

@@ -56,3 +56,42 @@ class ConfiguracaoPermissoesFuncionarios(models.Model):
     class Meta:
         verbose_name = 'configuração de permissões dos funcionários'
         verbose_name_plural = 'configurações de permissões dos funcionários'
+
+
+class RegistroAuditoria(models.Model):
+    """Trilha persistente das operações relevantes realizadas no sistema."""
+
+    usuario = models.ForeignKey(
+        'usuarios.Usuario', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='registros_auditoria',
+    )
+    nome_usuario = models.CharField(max_length=255)
+    login_usuario = models.CharField(max_length=100)
+    acao = models.CharField(max_length=80)
+    descricao = models.CharField(max_length=500)
+    entidade = models.CharField(max_length=80, blank=True)
+    entidade_id = models.CharField(max_length=80, blank=True)
+    detalhes = models.JSONField(default=dict, blank=True)
+    endereco_ip = models.GenericIPAddressField(null=True, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-criado_em', '-pk']
+
+    def __str__(self):
+        return f'{self.criado_em} — {self.login_usuario}: {self.descricao}'
+
+
+def registrar_auditoria(request, acao, descricao, *, entidade='', entidade_id='', detalhes=None):
+    usuario = request.user if getattr(request, 'user', None) and request.user.is_authenticated else None
+    return RegistroAuditoria.objects.create(
+        usuario=usuario,
+        nome_usuario=usuario.nome if usuario else 'Sistema',
+        login_usuario=usuario.login if usuario else 'sistema',
+        acao=acao,
+        descricao=descricao,
+        entidade=str(entidade),
+        entidade_id=str(entidade_id) if entidade_id is not None else '',
+        detalhes=detalhes or {},
+        endereco_ip=request.META.get('REMOTE_ADDR') or None,
+    )

@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from apps.estoque.models import MovimentacaoEstoque
 from apps.produtos.models import Produto
 from apps.usuarios.permissoes import exigir_permissao
+from apps.usuarios.models import registrar_auditoria
 from .forms import ItemVendaFormSet, VendaForm
 from .models import ItemVenda, Venda
 
@@ -54,6 +55,7 @@ def nova_venda(request):
                         cliente = dados['cliente']
                         if not form.errors:
                             venda = Venda.objects.create(
+                                funcionario=request.user,
                                 cliente=cliente,
                                 desconto_aplicado=dados['desconto_aplicado'],
                                 valor_total=total,
@@ -78,6 +80,16 @@ def nova_venda(request):
                                     quantidade=quantidade,
                                     motivo=f'Saída da venda #{venda.pk}',
                                 )
+                            registrar_auditoria(
+                                request, 'venda_criada', f'Registrou a venda #{venda.pk}.',
+                                entidade='venda', entidade_id=venda.pk,
+                                detalhes={
+                                    'valor_total': str(venda.valor_total),
+                                    'forma_pagamento': venda.get_forma_pagamento_display(),
+                                    'quantidade_itens': sum(quantidades.values()),
+                                    'cliente': cliente.nome_cliente if cliente else None,
+                                },
+                            )
             if not form.errors and not any(item.errors for item in itens_formset.forms):
                 messages.success(request, 'Venda registrada e estoque atualizado.')
                 return redirect('nova_venda')

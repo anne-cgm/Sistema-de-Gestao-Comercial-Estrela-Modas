@@ -9,21 +9,27 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from apps.usuarios.permissoes import permissoes_ativas_do_funcionario
+from apps.usuarios.permissoes import (
+    ACOES_POR_METODO,
+    funcionario_tem_permissao,
+)
 from apps.vendas.models import Venda
 
 from .forms import ClienteForm, PagamentoDebitoForm
 from .models import Cliente, MovimentacaoCredito, PagamentoDebito
 
 
-def _api_com_permissao(chave):
+def _api_com_permissao(chave, *, acoes_por_metodo=None):
     """Aplica autenticação e permissões com respostas JSON apropriadas à API."""
     def decorar(view):
         @wraps(view)
         def verificar(request, *args, **kwargs):
             if not request.user.is_authenticated:
                 return JsonResponse({'erro': 'É necessário entrar no sistema.'}, status=401)
-            if not request.user.is_superuser and chave not in permissoes_ativas_do_funcionario():
+            acao = (acoes_por_metodo or ACOES_POR_METODO).get(request.method)
+            if not request.user.is_superuser and not funcionario_tem_permissao(
+                chave, acao
+            ):
                 return JsonResponse({'erro': 'Seu perfil não tem acesso a este recurso.'}, status=403)
             return view(request, *args, **kwargs)
         return verificar
@@ -78,7 +84,7 @@ def _serializar_debito(venda):
 
 
 @require_http_methods(['GET', 'POST'])
-@_api_com_permissao('clientes')
+@_api_com_permissao('clientes', acoes_por_metodo={'GET': 'ler', 'POST': 'inserir'})
 def api_clientes(request):
     if request.method == 'GET':
         clientes = Cliente.objects.order_by('nome_cliente', 'pk')
@@ -102,7 +108,9 @@ def api_clientes(request):
 
 
 @require_http_methods(['GET', 'PATCH', 'DELETE'])
-@_api_com_permissao('clientes')
+@_api_com_permissao('clientes', acoes_por_metodo={
+    'GET': 'ler', 'PATCH': 'editar', 'DELETE': 'excluir',
+})
 def api_cliente_detalhe(request, pk):
     try:
         cliente = Cliente.objects.get(pk=pk)
@@ -177,7 +185,7 @@ def api_debitos(request):
 
 
 @require_http_methods(['GET', 'POST'])
-@_api_com_permissao('debitos')
+@_api_com_permissao('debitos', acoes_por_metodo={'GET': 'ler', 'POST': 'editar'})
 def api_debito_pagamentos(request, pk):
     try:
         venda = Venda.objects.select_related('cliente').prefetch_related('pagamentos').get(pk=pk)

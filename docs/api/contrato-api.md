@@ -226,8 +226,8 @@ Os seguintes pontos permanecem sujeitos à definição durante a implementação
 
 ## 13. API interna — Clientes, débitos e crédito
 
-**Versão:** `1.0.0`  
-**URL-base local:** `http://localhost:8000/api`  
+**Versão:** `1.0.0`
+**URL-base local:** `http://localhost:8000/api`
 **URL-base publicada:** `https://<domínio-publicado>/api` (substituir pelo domínio informado pelo grupo).
 
 As rotas abaixo usam a sessão autenticada do sistema. Requisições de alteração devem enviar `Content-Type: application/json` e, por usarem autenticação por sessão, também devem enviar o token CSRF no cabeçalho `X-CSRFToken` (obtido pelo fluxo de sessão do Django). Administradores têm acesso; funcionários precisam da permissão `clientes` ou `debitos`, conforme a rota. Sem sessão, a API retorna `401`; sem permissão, retorna `403`.

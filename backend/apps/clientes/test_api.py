@@ -46,6 +46,14 @@ class ClientesApiTests(TestCase):
         self.assertEqual(dados[0]['saldo_devedor'], '100.00')
         self.assertEqual(dados[0]['saldo_credito'], '0.00')
 
+    def test_bloqueia_api_quando_modulo_nao_esta_configurado(self):
+        self.configuracao.permissoes = ['debitos']
+        self.configuracao.save(update_fields=['permissoes'])
+
+        response = self.client.get(reverse('api_clientes'))
+
+        self.assertEqual(response.status_code, 403)
+
     def test_cria_cliente_com_json(self):
         response = self.client.post(
             reverse('api_clientes'),

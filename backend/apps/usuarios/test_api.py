@@ -17,10 +17,13 @@ import time
 
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import RequestFactory, SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import reverse
 from django.utils import timezone
 
+from .models import ConfiguracaoPermissoesFuncionarios
 from .api import (
     _rate_limit_excedido,
     _obter_ip_cliente,
@@ -29,6 +32,65 @@ from .api import (
     api_validar_codigo_recuperacao,
     api_recuperar_senha_com_codigo,
 )
+
+
+class PermissoesFuncionariosApiTests(TestCase):
+
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            login='admin',
+            nome='Admin',
+            email='admin@example.com',
+            password='senha-teste-123',
+        )
+        self.admin.is_superuser = True
+        self.admin.save(update_fields=['is_superuser'])
+        self.client.force_login(self.admin)
+        self.url = reverse('api_permissoes_funcionarios')
+
+    def test_funcionario_nao_pode_alterar_permissoes(self):
+        funcionario = get_user_model().objects.create_user(
+            login='funcionario',
+            nome='Funcionário',
+            email='funcionario@example.com',
+            password='senha-teste-123',
+        )
+        self.client.force_login(funcionario)
+
+        response = self.client.put(
+            self.url,
+            data=json.dumps({'permissoes': ['clientes']}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_administrador_pode_consultar_e_atualizar_permissoes(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('clientes', {opcao['chave'] for opcao in response.json()['opcoes']})
+
+        response = self.client.put(
+            self.url,
+            data=json.dumps({'permissoes': ['clientes', 'debitos']}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        configuracao = ConfiguracaoPermissoesFuncionarios.objects.get(pk=1)
+        self.assertEqual(configuracao.permissoes, ['clientes', 'debitos'])
+
+    def test_rejeita_modulo_desconhecido_sem_alterar_configuracao(self):
+        response = self.client.put(
+            self.url,
+            data=json.dumps({'permissoes': ['modulo-inexistente']}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        configuracao = ConfiguracaoPermissoesFuncionarios.objects.get(pk=1)
+        self.assertEqual(configuracao.permissoes, [])
 
 
 class RateLimitTestCase(SimpleTestCase):
