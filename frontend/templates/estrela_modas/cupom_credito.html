@@ -1,0 +1,174 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cupom de Crédito #{{ troca.pk }} — Estrela Modas</title>
+    <style>
+      :root {
+        --wine: #580d18;
+        --gold: #d6b16d;
+        --cream: #fff8fa;
+        --ink: #2b1519;
+        --muted: #6e575c;
+      }
+      * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+      body {
+        margin: 0;
+        padding: 24px 16px;
+        background: #f5eff1;
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .cupom {
+        width: 100%;
+        max-width: 390px;
+        background: #ffffff;
+        border: 2px dashed var(--gold);
+        border-radius: 18px;
+        padding: 24px 20px;
+        box-shadow: 0 10px 28px rgba(88, 13, 24, 0.08);
+      }
+      .brand {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        color: var(--gold);
+        text-align: center;
+      }
+      .title {
+        margin: 4px 0 2px;
+        font-size: 20px;
+        color: var(--wine);
+        text-align: center;
+      }
+      .code-box {
+        margin: 16px 0;
+        padding: 12px;
+        border-radius: 12px;
+        background: var(--cream);
+        border: 1px solid var(--gold);
+        text-align: center;
+      }
+      .code-label { font-size: 11px; color: var(--muted); margin: 0 0 4px; }
+      .code-val { font-size: 18px; font-weight: 800; color: var(--wine); letter-spacing: 0.08em; margin: 0; }
+      .valor-destaque {
+        text-align: center;
+        margin: 16px 0;
+        padding: 14px;
+        border-radius: 14px;
+        background: var(--wine);
+        color: #ffffff;
+      }
+      .valor-destaque span { display: block; font-size: 11px; opacity: 0.85; }
+      .valor-destaque strong { font-size: 28px; color: var(--gold); }
+      .linha {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 0;
+        border-bottom: 1px solid #f0e4e7;
+        font-size: 13px;
+      }
+      .linha span { color: var(--muted); }
+      .linha strong { text-align: right; color: var(--ink); }
+      .rodape {
+        margin-top: 16px;
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+        line-height: 1.45;
+      }
+      .acoes {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        max-width: 390px;
+      }
+      .btn {
+        flex: 1;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid var(--wine);
+      }
+      .btn-primary { background: var(--wine); color: #fff; }
+      .btn-outline { background: #fff; color: var(--wine); }
+      @media print {
+        body { background: #fff; padding: 0; }
+        .acoes { display: none; }
+        .cupom { box-shadow: none; max-width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <article class="cupom">
+      <p class="brand">ESTRELA MODAS</p>
+      <h1 class="title">Cupom de Crédito</h1>
+
+      <div class="code-box">
+        <p class="code-label">CÓDIGO DO COMPROVANTE</p>
+        <p class="code-val">{{ codigo_cupom }}</p>
+      </div>
+
+      <div class="valor-destaque">
+        <span>CRÉDITO DISPONÍVEL EM LOJA</span>
+        <strong>R$ {{ troca.cupom_credito }}</strong>
+      </div>
+
+      <div class="linha">
+        <span>Cliente</span>
+        <strong>{{ troca.cliente.nome_cliente|default:"Não informado" }}</strong>
+      </div>
+      {% if troca.cliente and troca.cliente.telefone %}
+        <div class="linha">
+          <span>Telefone</span>
+          <strong>{{ troca.cliente.telefone }}</strong>
+        </div>
+      {% endif %}
+      <div class="linha">
+        <span>Troca referente</span>
+        <strong>#{{ troca.pk }}{% if troca.venda %} (Venda #{{ troca.venda.pk }}){% endif %}</strong>
+      </div>
+      <div class="linha">
+        <span>Peça devolvida</span>
+        <strong>{{ troca.produto_devolvido.nome_produto }} ({{ troca.produto_devolvido.sku }})</strong>
+      </div>
+      {% if troca.produto_entregue %}
+        <div class="linha">
+          <span>Peça retirada</span>
+          <strong>{{ troca.produto_entregue.nome_produto }}</strong>
+        </div>
+      {% endif %}
+      <div class="linha">
+        <span>Data de emissão</span>
+        <strong>{{ troca.data_troca|date:"d/m/Y H:i" }}</strong>
+      </div>
+      {% if troca.cliente %}
+        <div class="linha" style="border-bottom:0;">
+          <span>Saldo total atual do cliente</span>
+          <strong style="color:var(--wine);">R$ {{ troca.cliente.saldo_credito }}</strong>
+        </div>
+      {% endif %}
+
+      <p class="rodape">
+        Crédito vinculado ao cadastro do cliente na Estrela Modas.<br />
+        Apresente este comprovante ou informe seu nome/telefone na próxima compra.
+      </p>
+    </article>
+
+    <div class="acoes">
+      <a href="{% url 'trocas' %}" class="btn btn-outline">← Voltar para Trocas</a>
+      <button type="button" onclick="window.print()" class="btn btn-primary">Imprimir / Salvar PDF</button>
+    </div>
+  </body>
+</html>

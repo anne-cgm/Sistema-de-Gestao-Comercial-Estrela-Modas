@@ -11,7 +11,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 #Copia arquivos do projeto para imagem 
-COPY requirements.txt .
+COPY requirements.txt requirements.txt
 
 #Executa comandos durante a construção
 RUN pip install --no-cache-dir --upgrade pip \

@@ -37,13 +37,6 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Configurar Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
-          cache: pip
-          cache-dependency-path: requirements.txt
-
       - name: Instalar dependências do backend
         run: python -m pip install --disable-pip-version-check -r requirements.txt
 

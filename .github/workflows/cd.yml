@@ -11,11 +11,7 @@ on:
 
 permissions:
   contents: read
-<<<<<<< Updated upstream
-  packages: write
-=======
   packages: read
->>>>>>> Stashed changes
 
 jobs:
 
@@ -23,9 +19,6 @@ jobs:
   build-and-publish:
     name: Build and Publish Image
 
-<<<<<<< Updated upstream
-    if: github.event.workflow_run.conclusion == 'success'
-=======
     permissions:
       contents: write
       packages: write
@@ -37,7 +30,6 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == 'main'
->>>>>>> Stashed changes
 
     runs-on: ubuntu-latest
 
@@ -47,8 +39,6 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-<<<<<<< Updated upstream
-=======
       - name: Calcular próxima versão
         id: version
         uses: actions/github-script@v8
@@ -105,7 +95,6 @@ jobs:
 
             core.info(`Versão calculada: ${version}`);
 
->>>>>>> Stashed changes
       - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -122,6 +111,7 @@ jobs:
         with:
           images: ghcr.io/anne-cgm/sistema-de-gestao-comercial-estrela-modas
           tags: |
+            type=raw,value=${{ steps.version.outputs.version }}
             type=raw,value=latest
             type=raw,value=sha-${{ github.event.workflow_run.head_sha }}
 
@@ -134,8 +124,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-<<<<<<< Updated upstream
-=======
       - name: Registrar versão no Git
         uses: actions/github-script@v8
         env:
@@ -175,7 +163,6 @@ jobs:
               core.info(`Tag ${ref} já existe neste commit.`);
             }
 
->>>>>>> Stashed changes
   # ETAPA 2: Fazer o deploy em homologação
   deploy-homologacao:
 
@@ -209,9 +196,9 @@ jobs:
       - name: Identificar imagem publicada
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         env:
-          IMAGE_SHA: ${{ github.event.workflow_run.head_sha }}
+          IMAGE_VERSION: ${{ needs.build-and-publish.outputs.version }}
         run: |
-          $image = "ghcr.io/anne-cgm/sistema-de-gestao-comercial-estrela-modas:sha-$env:IMAGE_SHA"
+          $image = "ghcr.io/anne-cgm/sistema-de-gestao-comercial-estrela-modas:$env:IMAGE_VERSION"
 
           [System.IO.File]::AppendAllText(
             $env:GITHUB_ENV,
