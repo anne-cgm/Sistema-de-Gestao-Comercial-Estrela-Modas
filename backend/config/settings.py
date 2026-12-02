@@ -198,13 +198,9 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
         'LOCATION': 'estrela-modas-rate-limit',
     }
-<<<<<<< Updated upstream
-}
-=======
 }
 ALLOWED_HOSTS = ['*']
 CSRF_TRUSTED_ORIGINS = [
     'https://*.loca.lt',
     'https://*.ngrok-free.app',
 ]
->>>>>>> Stashed changes

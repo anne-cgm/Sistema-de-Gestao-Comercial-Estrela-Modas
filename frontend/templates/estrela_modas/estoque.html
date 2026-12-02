@@ -1159,6 +1159,20 @@
         .phone.menu-fechado { grid-template-columns: minmax(0, 1fr); }
         .phone.menu-fechado:has(.nav) .screen { grid-column: 1; }
       }
+      .texto-alerta {
+        font-weight: 700;
+        color: var(--pink);
+      }
+      .texto-ok {
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .texto-entrada {
+        color: #1f6e43;
+      }
+      .texto-saida {
+        color: var(--pink);
+      }
       a, a:hover, a:focus, a:active { text-decoration: none; }
     </style>
   </head>
@@ -1178,22 +1192,154 @@
             <div class="header-copy">
               <p class="brand">ESTRELA MODAS</p>
               <h1 class="title">Estoque</h1>
-              <p class="subtitle">Entradas, saídas e alertas.</p>
+              <p class="subtitle">Entradas, saídas e alertas de nível mínimo.</p>
             </div>
           </div>
           <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
         </header>
+
         <div class="content stack">
-          <input class="search" type="search" aria-label="Pesquisar estoque" placeholder="Pesquisar estoque" />
-          <div class="grid-2">
-            <div class="badge">Todos os produtos ▾</div>
-            <div class="select">Ordenar ▾</div>
-          </div>
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert">
+                <p class="row-title" style="color: var(--wine);">{{ message }}</p>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          <!-- Alerta de Nível Mínimo -->
+          {% if produtos_baixo %}
+            <div class="alert" style="flex-direction: column; align-items: stretch; gap: 8px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <strong style="color: var(--wine); font-size: 13px;">
+                  ⚠ Alerta de estoque mínimo ({{ produtos_baixo.count }} peça{{ produtos_baixo.count|pluralize }})
+                </strong>
+                <a href="?filtro=baixo" style="font-size: 11px; font-weight: 700; color: var(--pink);">
+                  Ver apenas alertas
+                </a>
+              </div>
+              <p class="row-sub" style="margin: 0;">
+                Peças para repor:
+                {% for item in produtos_baixo %}
+                  <strong>{{ item.nome_produto }}</strong> ({{ item.quantidade_estoque }}/{{ item.estoque_minimo }} un.){% if not forloop.last %}, {% endif %}
+                {% endfor %}
+              </p>
+            </div>
+          {% endif %}
+
+          <!-- Registrar Entrada ou Saída Manual -->
+          <form method="post" class="card stack" style="padding: 18px;">
+            {% csrf_token %}
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <p class="row-title" style="color: var(--wine); font-size: 14px;">Movimentar estoque (Entrada / Saída)</p>
+              <a href="{% url 'compras' %}" style="font-size: 11px; font-weight: 600; color: var(--pink);">
+                + Entrada por compra
+              </a>
+            </div>
+
+            <label>
+              <span class="form-label">Produto</span>
+              <select name="produto_id" class="select" required>
+                <option value="">Selecione a peça...</option>
+                {% for prod in todos_produtos %}
+                  <option value="{{ prod.id }}">
+                    {{ prod.nome_produto }} ({{ prod.sku }}) — Atual: {{ prod.quantidade_estoque }} un.
+                  </option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <div class="grid-2" style="gap: 10px;">
+              <label>
+                <span class="form-label">Tipo de movimentação</span>
+                <select name="tipo" class="select" required>
+                  <option value="ENTRADA">Entrada (+)</option>
+                  <option value="SAIDA">Saída (−)</option>
+                </select>
+              </label>
+
+              <label>
+                <span class="form-label">Quantidade</span>
+                <input type="number" name="quantidade" class="input" min="1" placeholder="Ex: 5" required />
+              </label>
+            </div>
+
+            <label>
+              <span class="form-label">Motivo / Observação</span>
+              <input type="text" name="motivo" class="input" placeholder="Ex: Reposição, ajuste de inventário, peça avariada..." />
+            </label>
+
+            <button type="submit" class="button">Registrar movimentação</button>
+          </form>
+
+          <!-- Pesquisa e Filtro de Nível Mínimo -->
+          <form method="get" class="stack" style="gap: 10px;">
+            <input
+              class="search"
+              type="search"
+              name="q"
+              value="{{ termo_busca }}"
+              aria-label="Pesquisar estoque"
+              placeholder="Pesquisar por nome ou SKU..."
+            />
+            <div class="grid-2" style="gap: 10px;">
+              <select name="filtro" class="select" onchange="this.form.submit()">
+                <option value="">Todos os produtos</option>
+                <option value="baixo" {% if filtro_selecionado == 'baixo' %}selected{% endif %}>⚠ Repor (Nível mínimo)</option>
+                <option value="ok" {% if filtro_selecionado == 'ok' %}selected{% endif %}>✓ Estoque disponível</option>
+              </select>
+              <button type="submit" class="button button--outline" style="width: 100%; min-height: 46px;">Filtrar</button>
+            </div>
+            {% if termo_busca or filtro_selecionado %}
+              <div style="text-align: right;">
+                <a href="{% url 'estoque' %}" style="font-size: 11px; color: var(--pink); font-weight: 600;">Limpar filtros</a>
+              </div>
+            {% endif %}
+          </form>
+
+          <!-- Posição Atual por Produto -->
+          <p class="count">Posição atual ({{ produtos.count }} produto{{ produtos.count|pluralize }})</p>
           <div class="list">
             {% for produto in produtos %}
-              <article class="card row{% if produto.estoque_baixo %} card--alert{% endif %}" data-item-estoque data-quantidade-estoque="{{ produto.quantidade_estoque }}"><div class="row-main"><p class="row-title">{{ produto.nome_produto }}</p><p class="row-sub">{{ produto.sku }}{% if produto.tamanho %} · {{ produto.tamanho }}{% endif %}{% if produto.cor %} · {{ produto.cor }}{% endif %}</p></div><div><p class="stat-value wine"><strong>{{ produto.quantidade_estoque }}</strong></p><p class="row-sub">{% if produto.estoque_baixo %}REPOR{% else %}DISPONÍVEL{% endif %}</p></div></article>
+              <article class="card row{% if produto.estoque_baixo %} card--alert{% endif %}" data-item-estoque data-quantidade-estoque="{{ produto.quantidade_estoque }}">
+                <div class="row-main">
+                  <p class="row-title">
+                    <a href="{% url 'produto_detalhes' produto.id %}" style="color: var(--wine);">{{ produto.nome_produto }}</a>
+                  </p>
+                  <p class="row-sub">
+                    {{ produto.sku }}{% if produto.tamanho %} · {{ produto.tamanho }}{% endif %}{% if produto.cor %} · {{ produto.cor }}{% endif %} · Mín: {{ produto.estoque_minimo }} un.
+                  </p>
+                </div>
+                <div style="text-align: right;">
+                  <p class="stat-value wine" style="font-size: 20px;"><strong>{{ produto.quantidade_estoque }}</strong></p>
+                  <p class="row-sub {% if produto.estoque_baixo %}texto-alerta{% else %}texto-ok{% endif %}">
+                    {% if produto.estoque_baixo %}REPOR{% else %}DISPONÍVEL{% endif %}
+                  </p>
+                </div>
+              </article>
             {% empty %}
-              <p class="card">Nenhum produto cadastrado.</p>
+              <p class="card" style="padding: 16px;">Nenhum produto encontrado.</p>
+            {% endfor %}
+          </div>
+
+          <!-- Histórico Recente de Entradas e Saídas -->
+          <p class="count" style="margin-top: 8px;">Últimas movimentações</p>
+          <div class="list">
+            {% for mov in movimentacoes %}
+              <article class="card row">
+                <div class="row-main">
+                  <p class="row-title">{{ mov.produto.nome_produto }}</p>
+                  <p class="row-sub">{{ mov.motivo }}</p>
+                </div>
+                <div style="text-align: right;">
+                  <p class="row-value {% if mov.tipo|upper == 'ENTRADA' %}texto-entrada{% else %}texto-saida{% endif %}">
+                    {% if mov.tipo|upper == 'ENTRADA' %}+{% else %}−{% endif %}{{ mov.quantidade }} un.
+                  </p>
+                  <p class="row-sub">{{ mov.get_tipo_display }}</p>
+                </div>
+              </article>
+            {% empty %}
+              <p class="card" style="padding: 16px;">Nenhuma movimentação registrada ainda.</p>
             {% endfor %}
           </div>
         </div>
@@ -1209,7 +1355,6 @@
       ></button>
 
       <nav class="nav" id="menu-principal" data-menu aria-label="Navegação principal">
-
         <div class="nav-top">
           <span>Menu principal</span>
           <button
@@ -1222,7 +1367,7 @@
           </button>
         </div>
 
-        
+        <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
 
         <a class="nav-link" href="{% url 'dashboard' %}" data-tab="inicio">
           <span class="nav-icon">⌂</span>Dashboard
@@ -1252,7 +1397,6 @@
             Sair da sessão
           </button>
         </form>
-
       </nav>
     </main>
 

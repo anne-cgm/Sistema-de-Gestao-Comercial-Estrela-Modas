@@ -1,33 +1,56 @@
 # Arquitetura do Sistema
 
-## 1. Visão Geral
+> **Estado:** descrição da arquitetura lógica e da implantação alvo. A implantação no Render ainda está planejada, não concluída. O diagrama será produzido após a revisão deste texto.
 
-O sistema adota uma arquitetura em camadas bem definidas, separando a interface do utilizador, a lógica de negócio e o armazenamento de dados. A comunicação entre o frontend e o backend é realizada de forma assíncrona através de uma API REST.
+## 1. Visão geral
 
----
+O Estrela Modas é uma aplicação web Django organizada em camadas. A interface atual é composta por páginas HTML renderizadas pelo Django, arquivos CSS e scripts JavaScript servidos pela própria aplicação. As regras de negócio, autenticação e endpoints JSON ficam no backend Django. O PostgreSQL de produção permanece no Neon; o SQLite é usado em desenvolvimento e nos testes.
 
-## 2. Diagrama de Arquitetura
+Frontend e backend não são aplicações independentes neste repositório. A proposta é hospedá-los juntos em um único Render Web Service: o serviço Django entrega as páginas e os arquivos da interface e também recebe as chamadas da API REST própria. Um serviço Render Static Site separado só seria necessário se a interface fosse transformada em um frontend independente.
 
-![Diagrama de Arquitetura](arquitetura.drawio.png)
+## 2. Camadas do sistema
 
----
+### 2.1 Apresentação
 
-## 3. Descrição das Camadas
+- **Tecnologias:** Django Templates, HTML, CSS e JavaScript Vanilla.
+- **Responsabilidade:** apresentar as telas, receber entradas e enviar formulários ao backend. Alguns fluxos utilizam requisições assíncronas.
+- **Hospedagem alvo:** junto ao backend no Render Web Service. Os arquivos estáticos deverão ser coletados com `collectstatic` e servidos por uma solução de produção, proposta inicialmente como WhiteNoise.
 
-### 3.1. Camada de Apresentação (Frontend)
-- **Tecnologias:** HTML5, CSS3 e JavaScript Vanilla.
-- **Responsabilidade:** Renderização do painel de controlo, formulários de gestão (clientes, produtos, vendas) e envio de requisições assíncronas (HTTP/JSON) para a API.
+### 2.2 Aplicação e regras de negócio
 
-### 3.2. Camada de Aplicação e Negócio (Backend)
-- **Tecnologias:** Python 3.14 / Framework Django.
-- **Responsabilidade:** Processamento de regras de negócio, autenticação, validação de dados de entrada e exposição dos endpoints da API REST.
+- **Tecnologias:** Python e Django.
+- **Responsabilidade:** autenticar usuários, verificar permissões, validar solicitações, executar regras comerciais, renderizar páginas e disponibilizar endpoints JSON.
+- **Hospedagem alvo:** Render Web Service, iniciado por um servidor de aplicação próprio para produção e vinculado à variável de porta `PORT`.
 
-### 3.3. Camada de Persistência (Banco de Dados)
-- **Tecnologias:** SQLite (desenvolvimento) / PostgreSQL (produção).
-- **Responsabilidade:** Armazenamento relacional dos dados de utilizadores, produtos, clientes e histórico de transações de vendas.
+### 2.3 Persistência
 
----
+- **Desenvolvimento e testes:** SQLite.
+- **Produção:** PostgreSQL gerenciado no Neon, acessado pelo backend com `DATABASE_URL` e TLS.
+- **Responsabilidade:** armazenar usuários, permissões, clientes, produtos, movimentações de estoque, vendas, débitos, créditos e demais registros comerciais.
 
-## 4. Requisitos de Infraestrutura
-- Servidor web para execução do serviço Django.
-- Pipeline de integração contínua configurada via GitHub Actions (`ci.yml`).
+## 3. Hospedagem alvo
+
+O navegador acessará o endereço HTTPS do Render. O Render gerencia TLS na entrada e encaminha as requisições ao Web Service Django. A aplicação se conecta ao PostgreSQL do Neon por uma conexão criptografada independente. O navegador nunca acessa o banco diretamente.
+
+O serviço poderá usar inicialmente o subdomínio `onrender.com` fornecido pelo Render; domínio próprio pode ser associado depois. O Render oferece certificados TLS gerenciados e redireciona HTTP para HTTPS. A existência do subdomínio e HTTPS será confirmada após criar e configurar o serviço no painel.
+
+A descrição detalhada do estado atual, dos componentes físicos, das decisões pendentes e da implantação alvo está em [Arquitetura física do sistema](arquitetura-fisica.md).
+
+A identificação e a justificativa dos padrões que aparecem no código estão em [Padrões de projeto](padroes-de-projeto.md).
+
+## 4. Publicação e ambientes
+
+- **CI atual:** GitHub Actions executa testes JavaScript e a verificação de build; ainda não executa os testes Django.
+- **CD atual:** publica imagem no GHCR e tenta atualizar Docker Compose em um runner auto-hospedado Windows.
+- **CD alvo:** conectar o repositório e a branch aprovada ao Render para construir e publicar o Web Service. O workflow atual deverá ser adaptado para não tratar o runner Windows como o host público.
+- **Configuração de produção:** definir `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECRET_KEY` e `DATABASE_URL` nas variáveis protegidas do serviço Render.
+
+## 5. Arquivos de mídia e operação
+
+As fotos de produtos e os QR Codes serão armazenados em bucket privado do Cloudflare R2. O banco guardará o caminho/chave e os metadados do objeto, não o conteúdo binário nem uma URL assinada temporária. O Django fornecerá links pré-assinados de curta duração quando o navegador precisar acessar uma mídia. O R2 será o armazenamento persistente, pois o sistema de arquivos padrão do serviço Render é efêmero.
+
+As decisões de hospedagem e mídia estão registradas; sua implementação exige configurar os arquivos estáticos para `DEBUG=False`, servidor de aplicação de produção, migrações do banco no deploy, backup e restauração e adaptar o workflow atual de CD. Isso descreve trabalho de implantação, não decisões ainda abertas na arquitetura alvo.
+
+## 6. Diagramas
+
+Os dois diagramas serão inseridos após a revisão final: (1) o diagrama físico, com Render, Neon, R2 e comunicação HTTPS; (2) o diagrama UML de sequência, com um fluxo de negócio de ponta a ponta.

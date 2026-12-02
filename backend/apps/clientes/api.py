@@ -27,7 +27,9 @@ def _api_com_permissao(chave, *, acoes_por_metodo=None):
             if not request.user.is_authenticated:
                 return JsonResponse({'erro': 'É necessário entrar no sistema.'}, status=401)
             acao = (acoes_por_metodo or ACOES_POR_METODO).get(request.method)
-            if not request.user.is_superuser and not funcionario_tem_permissao(chave, acao):
+            if not request.user.is_superuser and not funcionario_tem_permissao(
+                chave, acao
+            ):
                 return JsonResponse({'erro': 'Seu perfil não tem acesso a este recurso.'}, status=403)
             return view(request, *args, **kwargs)
         return verificar

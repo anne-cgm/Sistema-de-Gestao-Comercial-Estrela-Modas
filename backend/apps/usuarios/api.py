@@ -18,10 +18,16 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from .models import RegistroAuditoria, Usuario, registrar_auditoria
+from .models import (
+    ConfiguracaoPermissoesFuncionarios,
+    RegistroAuditoria,
+    Usuario,
+    registrar_auditoria,
+)
 from .permissoes import (
     PERMISSOES_FUNCIONARIO,
-    acoes_ativas_do_funcionario,
+    PERMISSOES_DISPONIVEIS,
+    PAGINAS_PERMITIDAS,
     permissoes_ativas_do_funcionario,
 )
 
@@ -318,17 +324,52 @@ def api_auditoria(request):
     })
 
 
+@require_http_methods(['GET', 'PUT'])
+@_administrador_api
+def api_permissoes_funcionarios(request):
+    configuracao, _ = ConfiguracaoPermissoesFuncionarios.objects.get_or_create(pk=1)
+    if request.method == 'GET':
+        return JsonResponse({
+            'permissoes': configuracao.permissoes,
+            'opcoes': PAGINAS_PERMITIDAS,
+        })
+
+    dados = _ler_json(request)
+    permissoes = dados.get('permissoes') if dados else None
+    if not isinstance(permissoes, list) or any(
+        not isinstance(item, str) for item in permissoes
+    ):
+        return JsonResponse({'erro': 'Envie uma lista de permissões válida.'}, status=400)
+    desconhecidas = sorted(set(permissoes) - PERMISSOES_DISPONIVEIS)
+    if desconhecidas:
+        return JsonResponse({
+            'erro': 'Há permissões desconhecidas.',
+            'itens': desconhecidas,
+        }, status=400)
+
+    configuracao.permissoes = sorted(set(permissoes))
+    configuracao.save(update_fields=['permissoes', 'atualizado_em'])
+    return JsonResponse({'permissoes': configuracao.permissoes})
+
+
 @login_required
 def api_acesso_atual(request):
     """Fornece ao JavaScript o perfil e as permissões da sessão autenticada."""
     administrador = request.user.is_superuser
-    permissoes = sorted(PERMISSOES_FUNCIONARIO) if administrador else sorted(
-        permissoes_ativas_do_funcionario()
+    permissoes = (
+        sorted(PERMISSOES_DISPONIVEIS)
+        if administrador
+        else sorted(permissoes_ativas_do_funcionario())
     )
+    acoes = {
+        modulo: sorted(acoes_disponiveis)
+        for modulo, acoes_disponiveis in PERMISSOES_FUNCIONARIO.items()
+        if administrador or modulo in permissoes
+    }
     return JsonResponse({
         'perfil': 'administrador' if administrador else 'funcionario',
         'permissoes': permissoes,
-        'acoes': acoes_ativas_do_funcionario(),
+        'acoes': acoes,
     })
 
 

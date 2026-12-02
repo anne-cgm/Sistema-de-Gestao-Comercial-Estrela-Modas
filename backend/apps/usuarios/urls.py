@@ -10,6 +10,11 @@ urlpatterns = [
     path('api/auditoria/', api.api_auditoria, name='api_auditoria'),
     path('api/acesso-atual/', api.api_acesso_atual, name='api_acesso_atual'),
     path(
+        'api/usuarios/permissoes-funcionarios/',
+        api.api_permissoes_funcionarios,
+        name='api_permissoes_funcionarios',
+    ),
+    path(
         'api/recuperar-senha/solicitar/',
         api.api_solicitar_codigo_recuperacao,
         name='api_solicitar_codigo_recuperacao',

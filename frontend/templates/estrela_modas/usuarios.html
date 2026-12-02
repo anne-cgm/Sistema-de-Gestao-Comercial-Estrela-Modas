@@ -1207,6 +1207,48 @@
         flex: 0 0 auto;
         accent-color: var(--wine);
       }
+      .employee-permissions {
+        margin-top: 18px;
+        overflow: hidden;
+      }
+      .employee-permissions-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px;
+        cursor: pointer;
+        list-style: none;
+      }
+      .employee-permissions-head::-webkit-details-marker { display: none; }
+      .employee-permissions-head .summary-title { margin-bottom: 4px; }
+      .employee-permissions-toggle {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--wine);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .employee-permissions-toggle::after {
+        content: "›";
+        font-size: 20px;
+        transition: transform 150ms ease;
+      }
+      .employee-permissions[open] .employee-permissions-toggle::after {
+        transform: rotate(90deg);
+      }
+      .employee-permissions-body {
+        display: grid;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        padding: 12px 16px 16px;
+      }
+      .employee-permissions-actions {
+        display: flex;
+        justify-content: flex-end;
+      }
+      .employee-permissions-actions .button { width: auto; }
       .password-note {
         margin: -6px 0 0;
         color: var(--muted);
@@ -1440,6 +1482,7 @@
         .permission-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+        .employee-permissions-actions .button { width: 100%; }
         .users-toolbar {
           align-items: stretch;
           flex-direction: column;
@@ -1498,6 +1541,26 @@
               <p class="stat-sub">acesso completo</p>
             </article>
           </div>
+
+          <details class="card employee-permissions">
+            <summary class="employee-permissions-head">
+              <div>
+                <p class="eyebrow">Acesso da equipe</p>
+                <h2 class="summary-title">Permissões dos funcionários</h2>
+                <p class="count">Esta configuração é aplicada igualmente a todos os funcionários.</p>
+              </div>
+              <span class="employee-permissions-toggle">Configurar</span>
+            </summary>
+            <div class="employee-permissions-body">
+              <div class="permission-grid"
+                   data-lista-permissoes-funcionarios
+                   data-url="{% url 'api_permissoes_funcionarios' %}"></div>
+              <p class="permission-feedback" data-feedback-permissoes role="status" aria-live="polite" hidden></p>
+              <div class="employee-permissions-actions">
+                <button class="button" type="button" data-salvar-permissoes-funcionarios>Salvar permissões</button>
+              </div>
+            </div>
+          </details>
 
           <div class="users-toolbar">
             <div>

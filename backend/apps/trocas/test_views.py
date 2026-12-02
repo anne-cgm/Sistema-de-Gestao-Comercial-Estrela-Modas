@@ -109,9 +109,11 @@ class TrocasViewTests(TestCase):
             self.dados_troca(),
         )
 
-        self.assertRedirects(response, self.url)
-
         troca = Troca.objects.get()
+        self.assertRedirects(
+            response,
+            reverse('cupom_credito', kwargs={'troca_id': troca.pk}),
+        )
 
         self.assertEqual(troca.venda, self.venda)
         self.assertEqual(troca.cliente, self.cliente)
@@ -173,9 +175,11 @@ class TrocasViewTests(TestCase):
             self.dados_troca(),
         )
 
-        self.assertRedirects(response, self.url)
-
         troca = Troca.objects.get()
+        self.assertRedirects(
+            response,
+            reverse('cupom_credito', kwargs={'troca_id': troca.pk}),
+        )
 
         # A troca deve considerar o preço da compra, não o preço atual.
         self.assertEqual(
@@ -534,10 +538,12 @@ class TrocasViewTests(TestCase):
             ),
         )
 
-        self.assertRedirects(response, self.url)
-
         venda_sem_cliente.refresh_from_db()
         troca = Troca.objects.get()
+        self.assertRedirects(
+            response,
+            reverse('cupom_credito', kwargs={'troca_id': troca.pk}),
+        )
 
         self.assertIsNotNone(venda_sem_cliente.cliente)
         self.assertEqual(troca.cliente, venda_sem_cliente.cliente)
@@ -563,9 +569,11 @@ class TrocasViewTests(TestCase):
             self.dados_troca(),
         )
 
-        self.assertRedirects(response, self.url)
-
         troca = Troca.objects.get()
+        self.assertRedirects(
+            response,
+            reverse('cupom_credito', kwargs={'troca_id': troca.pk}),
+        )
 
         self.assertEqual(
             troca.cupom_credito,
