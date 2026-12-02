@@ -38,6 +38,12 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
+      # Análise de vulnerabilidades das dependências
+      - name: Verificar vulnerabilidades com pip-audit
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r requirements.txt
+
       - name: Instalar dependências do backend
         run: python -m pip install --disable-pip-version-check -r requirements.txt
 
