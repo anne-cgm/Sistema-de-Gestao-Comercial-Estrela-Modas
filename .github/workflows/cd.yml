@@ -11,7 +11,11 @@ on:
 
 permissions:
   contents: read
+<<<<<<< Updated upstream
   packages: write
+=======
+  packages: read
+>>>>>>> Stashed changes
 
 jobs:
 
@@ -19,21 +23,94 @@ jobs:
   build-and-publish:
     name: Build and Publish Image
 
+<<<<<<< Updated upstream
     if: github.event.workflow_run.conclusion == 'success'
+=======
+    permissions:
+      contents: write
+      packages: write
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main'
+>>>>>>> Stashed changes
 
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout do código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
+<<<<<<< Updated upstream
+=======
+      - name: Calcular próxima versão
+        id: version
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const sha = context.payload.workflow_run.head_sha;
+
+            const tags = await github.paginate(
+              github.rest.repos.listTags,
+              { owner, repo, per_page: 100 }
+            );
+
+            const versions = tags
+              .map(tag => {
+                const match = tag.name.match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+
+                if (!match) return null;
+
+                return {
+                  name: tag.name,
+                  sha: tag.commit.sha,
+                  major: Number(match[1]),
+                  minor: Number(match[2]),
+                  patch: Number(match[3])
+                };
+              })
+              .filter(Boolean);
+
+            const existing = versions.find(tag => tag.sha === sha);
+
+            let version;
+
+            if (existing) {
+              version = `${existing.major}.${existing.minor}.${existing.patch}`;
+              core.info(`Commit já possui versão: ${version}`);
+            } else if (versions.length === 0) {
+              version = "0.1.0";
+            } else {
+              versions.sort((a, b) =>
+                b.major - a.major ||
+                b.minor - a.minor ||
+                b.patch - a.patch
+              );
+
+              const latest = versions[0];
+
+              version = `${latest.major}.${latest.minor}.${latest.patch + 1}`;
+            }
+
+            core.setOutput("version", version);
+            core.setOutput("tag_name", `v${version}`);
+
+            core.info(`Versão calculada: ${version}`);
+
+>>>>>>> Stashed changes
       - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Autenticar no GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -41,7 +118,7 @@ jobs:
 
       - name: Gerar tags da imagem
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/anne-cgm/sistema-de-gestao-comercial-estrela-modas
           tags: |
@@ -49,7 +126,7 @@ jobs:
             type=raw,value=sha-${{ github.event.workflow_run.head_sha }}
 
       - name: Construir e publicar imagem
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
@@ -57,12 +134,58 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
+<<<<<<< Updated upstream
+=======
+      - name: Registrar versão no Git
+        uses: actions/github-script@v8
+        env:
+          VERSION_TAG: ${{ steps.version.outputs.tag_name }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+        with:
+          script: |
+            const ref = `refs/tags/${process.env.VERSION_TAG}`;
+            const refName = `tags/${process.env.VERSION_TAG}`;
+
+            try {
+              await github.rest.git.createRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref,
+                sha: process.env.COMMIT_SHA
+              });
+
+              core.info(`Tag ${ref} criada com sucesso.`);
+            } catch (error) {
+              if (error.status !== 422) {
+                throw error;
+              }
+
+              const existing = await github.rest.git.getRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: refName
+              });
+
+              if (existing.data.object.sha !== process.env.COMMIT_SHA) {
+                throw new Error(
+                  `A tag ${ref} já existe em outro commit.`
+                );
+              }
+
+              core.info(`Tag ${ref} já existe neste commit.`);
+            }
+
+>>>>>>> Stashed changes
   # ETAPA 2: Fazer o deploy em homologação
   deploy-homologacao:
 
     name: Deploy em Homologação
 
     needs: build-and-publish
+
+    permissions:
+      contents: read
+      packages: read
 
     if: >-
       needs.build-and-publish.result == 'success' &&
@@ -72,10 +195,14 @@ jobs:
 
     timeout-minutes: 15
 
+    env:
+      DEBUG: 'False'
+      ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS || 'localhost,127.0.0.1' }}
+
     steps:
 
       - name: Checkout do código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
@@ -93,7 +220,7 @@ jobs:
           )
 
       - name: Autenticar no GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -104,6 +231,7 @@ jobs:
         env:
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS }}
         run: |
 
           if ([string]::IsNullOrWhiteSpace($env:SECRET_KEY)) {
@@ -114,10 +242,18 @@ jobs:
             throw "DATABASE_URL não configurada."
           }
 
+          $allowedHosts = $env:ALLOWED_HOSTS
+          if ([string]::IsNullOrWhiteSpace($allowedHosts)) {
+            $allowedHosts = "localhost,127.0.0.1"
+          }
+          $allowedHosts = @($allowedHosts -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+          $allowedHosts += @('localhost', '127.0.0.1')
+          $allowedHosts = ($allowedHosts | Sort-Object -Unique) -join ','
+
           $content = @"
           SECRET_KEY=$env:SECRET_KEY
           DEBUG=False
-          ALLOWED_HOSTS=localhost,127.0.0.1
+          ALLOWED_HOSTS=$allowedHosts
           DATABASE_URL=$env:DATABASE_URL
           PORT=8000
           "@
@@ -130,10 +266,21 @@ jobs:
             [System.Text.UTF8Encoding]::new($false)
           )
 
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_ENV,
+            "ALLOWED_HOSTS=$allowedHosts`n",
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
       - name: Baixar imagem publicada
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         run: |
           docker compose pull web
+
+      - name: Aplicar migrações do banco
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        run: |
+          docker compose run --rm web python manage.py migrate --noinput
 
       - name: Atualizar aplicação
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
@@ -146,6 +293,35 @@ jobs:
           docker compose ps
 
           docker compose exec -T web python manage.py check
+
+      - name: Aguardar resposta HTTP da aplicação
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        run: |
+          $tentativa = 0
+          $carregou = $false
+
+          while ($tentativa -lt 30 -and -not $carregou) {
+            try {
+              $resposta = Invoke-WebRequest `
+                -Uri "http://127.0.0.1:8000/login/" `
+                -UseBasicParsing `
+                -TimeoutSec 5
+
+              $carregou = $resposta.StatusCode -eq 200
+            } catch {
+              $carregou = $false
+            }
+
+            if (-not $carregou) {
+              Start-Sleep -Seconds 2
+              $tentativa++
+            }
+          }
+
+          if (-not $carregou) {
+            docker compose logs --tail 100 web
+            throw "A aplicação não respondeu em http://127.0.0.1:8000/login/."
+          }
 
       - name: Registrar imagem utilizada
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
