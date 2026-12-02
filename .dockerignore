@@ -3,7 +3,10 @@
 .git
 .venv/
 venv/
+**/.venv/
+**/venv/
 __pycache__/
+**/__pycache__/
 *py[cod]
 
 .env
@@ -11,7 +14,11 @@ __pycache__/
 backend/.env
 
 node_modules/
+**/node_modules/
+backend/venv/
+frontend/node_modules/
 .pytest_cache/
+**/.pytest_cache/
 
 *.sqlite3
 staticfiles/
