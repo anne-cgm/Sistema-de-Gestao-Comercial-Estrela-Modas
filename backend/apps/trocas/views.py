@@ -11,6 +11,11 @@ from apps.estoque.models import MovimentacaoEstoque
 from apps.produtos.models import Produto
 from apps.vendas.models import Venda, ItemVenda
 from apps.usuarios.permissoes import exigir_permissao
+<<<<<<< Updated upstream
+=======
+from apps.usuarios.models import registrar_auditoria
+from apps.vendas.models import ItemVenda, Venda
+>>>>>>> Stashed changes
 
 from .forms import TrocaForm
 from .models import Troca
@@ -18,7 +23,7 @@ from .models import Troca
 
 
 @login_required
-@exigir_permissao('trocas')
+@exigir_permissao('trocas', acoes_por_metodo={'GET': 'ler', 'POST': 'editar'})
 def trocas(request):
     form = TrocaForm(request.POST or None)
     cliente_form = ClienteForm(
@@ -30,8 +35,17 @@ def trocas(request):
         dados = form.cleaned_data
         venda_selecionada = dados['venda']
 
+<<<<<<< Updated upstream
         # Se a venda não tiver cliente, exige o cadastro.
         if not venda_selecionada.cliente and not cliente_form.is_valid():
+=======
+        if not venda_selecionada.cliente and not request.user.is_superuser:
+            form.add_error(
+                'venda',
+                'Para registrar esta troca, a venda precisa estar vinculada a um cliente já cadastrado.',
+            )
+        elif not venda_selecionada.cliente and not cliente_form.is_valid():
+>>>>>>> Stashed changes
             pass
         else:
             try:
@@ -198,6 +212,22 @@ def trocas(request):
                             quantidade=1,
                             motivo=f'Produto entregue na troca #{troca.pk}',
                         )
+                    registrar_auditoria(
+                        request,
+                        'troca_registrada',
+                        f'Registrou a troca #{troca.pk}.',
+                        entidade='troca',
+                        entidade_id=troca.pk,
+                        detalhes={
+                            'cliente': cliente.nome_cliente,
+                            'produto_devolvido': devolvido.nome_produto,
+                            'produto_entregue': entregue.nome_produto if entregue else None,
+                            'credito_gerado': str(troca.cupom_credito),
+                            'credito_utilizado': str(troca.credito_utilizado),
+                            'valor_pago': str(troca.valor_pago),
+                            'forma_pagamento': troca.get_forma_pagamento_display() if troca.forma_pagamento else None,
+                        },
+                    )
             except ValueError as erro:
                 form.add_error(None, str(erro))
             
@@ -222,4 +252,20 @@ def trocas(request):
 
 
 
+<<<<<<< Updated upstream
        
+=======
+@login_required
+@exigir_permissao('trocas')
+def cupom_credito(request, troca_id):
+    """Exibe o comprovante / cupom de crédito emitido na troca para impressão."""
+    troca = get_object_or_404(
+        Troca.objects.select_related('cliente', 'venda', 'produto_devolvido', 'produto_entregue'),
+        pk=troca_id,
+    )
+    codigo_cupom = f'CUPOM-EM-{troca.pk:05d}'
+    return render(request, 'estrela_modas/cupom_credito.html', {
+        'troca': troca,
+        'codigo_cupom': codigo_cupom,
+    })
+>>>>>>> Stashed changes

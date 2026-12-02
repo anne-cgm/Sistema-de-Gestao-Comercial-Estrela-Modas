@@ -16,6 +16,7 @@ class Venda(models.Model):
         FIADO = 'fiado', 'Fiado'
 
     cliente = models.ForeignKey('clientes.Cliente', related_name='vendas', null=True, blank=True, on_delete=models.SET_NULL)
+    funcionario = models.ForeignKey('usuarios.Usuario', related_name='vendas', null=True, blank=True, on_delete=models.SET_NULL)
     data_venda = models.DateTimeField(auto_now_add=True)
     desconto_aplicado = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     valor_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)

@@ -46,7 +46,7 @@ def produtos(request):
 
 
 @login_required
-@exigir_permissao('produtos')
+@exigir_permissao('produtos', acao='inserir')
 def novo_produto(request):
     form = ProdutoForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
@@ -62,3 +62,15 @@ def novo_produto(request):
         messages.success(request, 'Produto cadastrado com sucesso.')
         return redirect('produtos')
     return render(request, 'estrela_modas/novo_produto.html', {'form': form})
+<<<<<<< Updated upstream
+=======
+
+
+@login_required
+@exigir_permissao('produtos')
+def produto_detalhes(request, produto_id):
+    produto = get_object_or_404(Produto, id=produto_id, ativo=True)
+    return render(request, 'estrela_modas/produto-detalhes.html', {
+        'produto': produto,
+    })
+>>>>>>> Stashed changes
