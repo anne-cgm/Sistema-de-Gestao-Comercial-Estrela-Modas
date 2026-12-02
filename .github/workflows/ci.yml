@@ -72,3 +72,12 @@ jobs:
 
       - name: Construir imagem Docker
         run: docker build --tag estrela-modas:ci .
+
+      # Escaneamento de vulnerabilidades da imagem Docker
+      - name: Analisar imagem Docker com Trivy
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: estrela-modas:ci
+          format: table
+          exit-code: '1'
+          severity: CRITICAL,HIGH
