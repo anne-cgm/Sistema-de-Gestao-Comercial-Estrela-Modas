@@ -1220,6 +1220,7 @@
           <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
         </header>
         <div class="content">
+          <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- Django CSRF token is present immediately inside this POST form. -->
           <form class="card stack client-form" data-formulario-cliente method="post">
             {% csrf_token %}
             <div>

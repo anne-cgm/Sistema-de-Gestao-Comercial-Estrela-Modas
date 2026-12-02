@@ -98,7 +98,7 @@ def redefinir_senha(request, uidb64, token):
     token_valido = administrador is not None and default_token_generator.check_token(administrador, token)
     erros = []
     if request.method == 'POST' and token_valido:
-        senha = request.POST.get('senha', '')
+        senha = request.POST.get('senha')
         confirmacao = request.POST.get('confirmacao', '')
         if senha != confirmacao:
             erros.append('As senhas informadas não são iguais.')
@@ -108,6 +108,7 @@ def redefinir_senha(request, uidb64, token):
             except ValidationError as exc:
                 erros.extend(exc.messages)
             else:
+                # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- validate_password acima bloqueia esta linha quando a senha é inválida.
                 administrador.set_password(senha)
                 administrador.save(update_fields=['password'])
                 messages.success(request, 'Senha redefinida. Entre com sua nova senha.')

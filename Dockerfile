@@ -19,6 +19,13 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY . .
 
+# Executa a aplicação sem privilégios e permite gravação nos arquivos enviados.
+RUN addgroup --system app \
+    && adduser --system --ingroup app --home /home/app app \
+    && mkdir -p /app/media \
+    && chown -R app:app /app
+USER app
+
 # Documenta a porta utilizada pela aplicação
 EXPOSE 8000
 
