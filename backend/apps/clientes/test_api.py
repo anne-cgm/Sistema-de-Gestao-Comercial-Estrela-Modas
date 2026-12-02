@@ -5,7 +5,6 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.usuarios.models import ConfiguracaoPermissoesFuncionarios
 from apps.vendas.models import Venda
 
 from .models import Cliente, MovimentacaoCredito, PagamentoDebito
@@ -18,9 +17,6 @@ class ClientesApiTests(TestCase):
             nome='Usuário API',
             email='api-teste@email.com',
             password='senha-teste-123',
-        )
-        self.configuracao = ConfiguracaoPermissoesFuncionarios.objects.create(
-            permissoes=['clientes', 'debitos'],
         )
         self.client.force_login(usuario)
         self.cliente = Cliente.objects.create(
@@ -46,13 +42,19 @@ class ClientesApiTests(TestCase):
         self.assertEqual(dados[0]['saldo_devedor'], '100.00')
         self.assertEqual(dados[0]['saldo_credito'], '0.00')
 
-    def test_bloqueia_api_quando_modulo_nao_esta_configurado(self):
-        self.configuracao.permissoes = ['debitos']
-        self.configuracao.save(update_fields=['permissoes'])
+    def test_api_de_clientes_fica_disponivel_sem_configuracao_de_permissoes(self):
+        self.client.logout()
+        usuario = get_user_model().objects.create_user(
+            login='funcionario-sem-configuracao',
+            nome='Funcionário sem configuração',
+            email='sem-configuracao@example.com',
+            password='senha-teste-123',
+        )
+        self.client.force_login(usuario)
 
         response = self.client.get(reverse('api_clientes'))
 
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 200)
 
     def test_cria_cliente_com_json(self):
         response = self.client.post(
@@ -117,9 +119,6 @@ class DebitosApiTests(TestCase):
             nome='Usuário API',
             email='api-debitos@email.com',
             password='senha-teste-123',
-        )
-        ConfiguracaoPermissoesFuncionarios.objects.create(
-            permissoes=['clientes', 'debitos'],
         )
         self.client.force_login(usuario)
         self.cliente = Cliente.objects.create(nome_cliente='Cliente Débito')

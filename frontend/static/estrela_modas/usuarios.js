@@ -1,11 +1,8 @@
 import { iniciarTela } from './shared.js'
 
-// Inicializa a navegação e conecta o checklist de páginas à API do Django.
+// Inicializa a navegação e a gestão de contas da equipe.
 iniciarTela('mais')
 
-const listaPermissoes = document.querySelector('[data-lista-permissoes-funcionarios]')
-const botaoSalvarPermissoes = document.querySelector('[data-salvar-permissoes-funcionarios]')
-const feedbackPermissoes = document.querySelector('[data-feedback-permissoes]')
 const formularioUsuario = document.querySelector('[data-formulario-usuario]')
 const listaUsuarios = document.querySelector('[data-lista-usuarios]')
 const listaAuditoria = document.querySelector('[data-lista-auditoria]')
@@ -24,11 +21,6 @@ const botaoExcluirUsuario = document.querySelector('[data-excluir-usuario]')
 const tituloFormularioUsuario = document.querySelector('[data-titulo-perfil-usuario]')
 let usuariosCarregados = []
 
-if (listaPermissoes && botaoSalvarPermissoes && feedbackPermissoes) {
-  carregarPermissoes()
-  botaoSalvarPermissoes.addEventListener('click', salvarPermissoes)
-}
-
 if (formularioUsuario && listaUsuarios) {
   carregarUsuarios()
   botaoNovoUsuario?.addEventListener('click', abrirCadastroUsuario)
@@ -36,86 +28,6 @@ if (formularioUsuario && listaUsuarios) {
   botaoExcluirUsuario?.addEventListener('click', excluirUsuario)
   formularioUsuario.addEventListener('submit', salvarUsuario)
   listaUsuarios.addEventListener('click', interagirComUsuario)
-}
-
-async function carregarPermissoes() {
-  listaPermissoes.setAttribute('aria-busy', 'true')
-
-  try {
-    const resposta = await fetch(listaPermissoes.dataset.url, {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-    })
-    const dados = await resposta.json()
-    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível carregar as permissões.')
-
-    desenharChecklistPermissoes(dados.opcoes, dados.permissoes)
-    mostrarFeedbackPermissoes('Marque as páginas que os funcionários poderão acessar.')
-  } catch (erro) {
-    mostrarFeedbackPermissoes(erro.message, 'erro')
-  } finally {
-    listaPermissoes.removeAttribute('aria-busy')
-  }
-}
-
-function desenharChecklistPermissoes(opcoes, permissoesSalvas) {
-  const selecionadas = new Set(Array.isArray(permissoesSalvas) ? permissoesSalvas : [])
-  listaPermissoes.replaceChildren()
-
-  opcoes.forEach(opcao => {
-    const identificador = `permissao-${opcao.chave}`
-    const rotulo = document.createElement('label')
-    rotulo.className = 'permission-option'
-    rotulo.htmlFor = identificador
-
-    const checkbox = document.createElement('input')
-    checkbox.type = 'checkbox'
-    checkbox.id = identificador
-    checkbox.name = 'permissoes'
-    checkbox.value = opcao.chave
-    checkbox.checked = selecionadas.has(opcao.chave)
-
-    const texto = document.createElement('span')
-    texto.textContent = opcao.nome
-    rotulo.append(checkbox, texto)
-    listaPermissoes.append(rotulo)
-  })
-}
-
-async function salvarPermissoes() {
-  const tokenCsrf = document.querySelector('[name="csrfmiddlewaretoken"]')?.value
-  const permissoes = [...listaPermissoes.querySelectorAll('input[name="permissoes"]:checked')]
-    .map(checkbox => checkbox.value)
-
-  botaoSalvarPermissoes.disabled = true
-  mostrarFeedbackPermissoes('Salvando permissões…')
-
-  try {
-    const resposta = await fetch(listaPermissoes.dataset.url, {
-      method: 'PUT',
-      credentials: 'same-origin',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-CSRFToken': tokenCsrf,
-      },
-      body: JSON.stringify({ permissoes }),
-    })
-    const dados = await resposta.json()
-    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível salvar as permissões.')
-
-    mostrarFeedbackPermissoes('Permissões dos funcionários salvas com sucesso.')
-  } catch (erro) {
-    mostrarFeedbackPermissoes(erro.message, 'erro')
-  } finally {
-    botaoSalvarPermissoes.disabled = false
-  }
-}
-
-function mostrarFeedbackPermissoes(mensagem, tipo = 'info') {
-  feedbackPermissoes.textContent = mensagem
-  feedbackPermissoes.dataset.tipo = tipo
-  feedbackPermissoes.hidden = false
 }
 
 let offsetAuditoria = 0

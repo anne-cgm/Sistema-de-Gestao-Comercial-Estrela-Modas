@@ -1,4 +1,7 @@
-from django.db import models
+import logging
+
+from django.db import models, transaction
+from django.utils import timezone
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 
 
@@ -82,9 +85,33 @@ class RegistroAuditoria(models.Model):
         return f'{self.criado_em} — {self.login_usuario}: {self.descricao}'
 
 
+def limite_retencao_auditoria():
+    """Data anterior a partir da qual os registros de auditoria expiraram."""
+    agora = timezone.now()
+    try:
+        return agora.replace(year=agora.year - 1)
+    except ValueError:
+        # Um registro de 29 de fevereiro expira em 28 de fevereiro do ano seguinte.
+        return agora.replace(year=agora.year - 1, day=28)
+
+
+def limpar_registros_auditoria_expirados():
+    """Remove registros com mais de 12 meses sem interromper a operação atual."""
+    try:
+        # O savepoint protege operações maiores que já estejam em uma transação.
+        with transaction.atomic():
+            RegistroAuditoria.objects.filter(
+                criado_em__lt=limite_retencao_auditoria(),
+            ).delete()
+    except Exception:
+        logging.getLogger(__name__).exception(
+            'Falha ao remover registros de auditoria expirados.'
+        )
+
+
 def registrar_auditoria(request, acao, descricao, *, entidade='', entidade_id='', detalhes=None):
     usuario = request.user if getattr(request, 'user', None) and request.user.is_authenticated else None
-    return RegistroAuditoria.objects.create(
+    registro = RegistroAuditoria.objects.create(
         usuario=usuario,
         nome_usuario=usuario.nome if usuario else 'Sistema',
         login_usuario=usuario.login if usuario else 'sistema',
@@ -95,3 +122,5 @@ def registrar_auditoria(request, acao, descricao, *, entidade='', entidade_id=''
         detalhes=detalhes or {},
         endereco_ip=request.META.get('REMOTE_ADDR') or None,
     )
+    limpar_registros_auditoria_expirados()
+    return registro

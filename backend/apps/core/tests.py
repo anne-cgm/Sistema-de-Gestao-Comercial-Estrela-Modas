@@ -3,10 +3,6 @@ from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.usuarios.models import ConfiguracaoPermissoesFuncionarios
-from apps.usuarios.permissoes import PAGINAS_PERMITIDAS
-
-
 # Classe de teste para verificar o redirecionamento e renderização de páginas
 class PageRoutingTests(TestCase):
 
@@ -17,9 +13,6 @@ class PageRoutingTests(TestCase):
             nome='Usuário de teste',
             email='teste@email.com',
             password='senha-teste-123'
-        )
-        ConfiguracaoPermissoesFuncionarios.objects.create(
-            permissoes=[pagina['chave'] for pagina in PAGINAS_PERMITIDAS],
         )
     # Testa se a página inicial redireciona usuários não autenticados para a página de login.
     def test_home_redirects_anonymous_to_login(self):
@@ -64,6 +57,24 @@ class PageRoutingTests(TestCase):
 
         self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
 
+    def test_usuario_inativo_nao_consegue_entrar(self):
+        usuario_inativo = get_user_model().objects.create_user(
+            login='inativo',
+            nome='Usuário inativo',
+            email='inativo@example.com',
+            password='senha-teste-123',
+            is_active=False,
+            ativo=False,
+        )
+
+        response = self.client.post(reverse('login'), {
+            'usuario': usuario_inativo.login,
+            'senha': 'senha-teste-123',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Usuário ou senha inválidos.')
+
     # Teste para verificar se as páginas protegidas são renderizadas corretamente para usuários autenticados.
     def test_protected_pages_render_through_django(self):
         self.client.force_login(self.user)
@@ -78,7 +89,6 @@ class PageRoutingTests(TestCase):
             'clientes': 'clientes.js',
             'debitos': 'debitos.js',
             'mais_opcoes': 'mais_opcoes.js',
-            'relatorios': 'relatorios.js',
             'compras': 'compras.js',
         }
 
@@ -90,3 +100,41 @@ class PageRoutingTests(TestCase):
                 asset_path = f'estrela_modas/{script_name}'
                 self.assertContains(response, f'src="/static/{asset_path}"')
                 self.assertIsNotNone(finders.find(asset_path))
+
+    def test_funcionario_nao_acessa_despesas_ou_relatorios(self):
+        self.client.force_login(self.user)
+
+        for route_name in ('despesas', 'relatorios'):
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertRedirects(
+                    response,
+                    reverse('mais_opcoes'),
+                    fetch_redirect_response=False,
+                )
+
+    def test_funcionario_nao_acessa_tela_de_usuarios(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('usuarios'))
+
+        self.assertRedirects(
+            response,
+            reverse('mais_opcoes'),
+            fetch_redirect_response=False,
+        )
+
+    def test_administrador_acessa_tela_de_usuarios(self):
+        administrador = get_user_model().objects.create_user(
+            login='admin',
+            nome='Administradora',
+            email='admin@example.com',
+            password='senha-teste-123',
+            is_superuser=True,
+            is_staff=True,
+        )
+        self.client.force_login(administrador)
+
+        response = self.client.get(reverse('usuarios'))
+
+        self.assertEqual(response.status_code, 200)
