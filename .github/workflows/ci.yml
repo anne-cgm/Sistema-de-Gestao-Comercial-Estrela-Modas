@@ -29,7 +29,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/src" \
             semgrep/semgrep@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1 \
-            semgrep scan --config auto /src
+            semgrep scan --config auto --error /src
 
       - name: Configurar Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
