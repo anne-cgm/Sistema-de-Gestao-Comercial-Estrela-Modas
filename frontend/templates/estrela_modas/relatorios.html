@@ -1145,9 +1145,34 @@
         .phone.menu-fechado:has(.nav) .screen { grid-column: 1; }
       }
           a, a:hover, a:focus, a:active { text-decoration: none; }
+
+      .report-link { color: inherit; }
+      .report-link.is-active { border-color: var(--gold); background: #fff8fa; }
+
+      .relatorio-dialog { width: min(480px, calc(100% - 32px)); max-height: 80vh; overflow-y: auto; }
+      .relatorio-dialog h2 { margin: 0 0 4px; }
+      .dialog-acoes { margin-top: 16px; }
+      .report-card { width: 100%; color: inherit; font: inherit; text-align: left; }
+      
+      .periodo-wrap { display: inline-block; margin-bottom: 18px; }
+      .periodo-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 11px; }
+      .periodo-select {
+        appearance: none;
+        -webkit-appearance: none;
+        min-height: 36px;
+        padding: 6px 34px 6px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238c2832' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center / 10px 6px;
+        color: var(--wine);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .periodo-select:focus-visible { outline: 2px solid #956a2f; outline-offset: 2px; }
     </style>
   </head>
-  <body>
+      <body>
     <main class="phone">
       <section class="screen">
         <header class="header">
@@ -1155,9 +1180,9 @@
             <div style="display:flex;flex:0 0 auto;flex-direction:column;align-items:center;gap:8px;">
               <a href="{% url 'mais_opcoes' %}" data-voltar-historico style="display:inline-flex;width:72px;min-height:28px;margin:0;padding:4px 8px;align-items:center;justify-content:center;border:1px solid #d6b16d;border-radius:8px;background:#fff8fa;color:#580d18;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap;">← Voltar</a>
               <button class="menu-toggle" type="button" data-alternar-menu aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir menu">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
               </button>
             </div>
             <div class="header-copy">
@@ -1168,29 +1193,146 @@
           </div>
           <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
         </header>
+
         <div class="content">
-          <div class="select" style="margin-bottom: 14px">Período: Este mês ▾</div>
+            <form method="get" class="periodo-wrap" data-periodo-form>
+            <label class="periodo-label" for="select-periodo">Período</label>
+            <select id="select-periodo" name="periodo" class="periodo-select" autocomplete="off" data-periodo-select>
+              <option value="1m"{% if periodo == '1m' %} selected{% endif %}>1 mês</option>
+              <option value="3m"{% if periodo == '3m' %} selected{% endif %}>3 meses</option>
+              <option value="6m"{% if periodo == '6m' %} selected{% endif %}>6 meses</option>
+              <option value="1a"{% if periodo == '1a' %} selected{% endif %}>1 ano</option>
+            </select>
+            <noscript><button type="submit" class="button button--small">Aplicar</button></noscript>
+          </form>
+
           <article class="card report-summary">
             <div>
-              <p class="eyebrow" style="color: var(--text); font-weight: 700">Vendas no período</p>
-              <h2 class="report-value">R$ 32.480</h2>
-              <p class="row-sub">184 vendas registradas</p>
+              <p class="eyebrow" style="color: var(--text); font-weight: 700">Vendas no período · {{ periodo_rotulo }}</p>
+              <h2 class="report-value">{{ total_vendas }}</h2>
+              <p class="row-sub">{{ quantidade_vendas }} vendas registradas</p>
             </div>
-            <div class="chart-placeholder" aria-label="Gráfico de vendas"></div>
           </article>
+
           <h2 class="section-title">Relatórios</h2>
           <div class="list">
-            <article class="card row"><div class="row-main"><p class="row-title">Produtos mais vendidos</p><p class="row-sub">Quantidade por produto</p></div><span class="chevron">›</span></article>
-            <article class="card row"><div class="row-main"><p class="row-title">Estoque baixo</p><p class="row-sub">Itens com 1 unidade</p></div><span class="chevron">›</span></article>
-            <article class="card row"><div class="row-main"><p class="row-title">Vendas realizadas</p><p class="row-sub">Período e pagamento</p></div><span class="chevron">›</span></article>
-            <article class="card row"><div class="row-main"><p class="row-title">Financeiro</p><p class="row-sub">Vendas, compras e despesas</p></div><span class="chevron">›</span></article>
+            <button type="button" class="card row report-card" data-abrir-relatorio="dialog-produto">
+              <div class="row-main"><p class="row-title">Produtos mais vendidos</p><p class="row-sub">Quantidade por produto</p></div>
+              <span class="chevron">›</span>
+            </button>
+            <button type="button" class="card row report-card" data-abrir-relatorio="dialog-estoque">
+              <div class="row-main"><p class="row-title">Estoque baixo</p><p class="row-sub">Itens com 1 unidade</p></div>
+              <span class="chevron">›</span>
+            </button>
+            <button type="button" class="card row report-card" data-abrir-relatorio="dialog-vendas">
+              <div class="row-main"><p class="row-title">Vendas realizadas</p><p class="row-sub">Período e pagamento</p></div>
+              <span class="chevron">›</span>
+            </button>
+            <button type="button" class="card row report-card" data-abrir-relatorio="dialog-financeiro">
+              <div class="row-main"><p class="row-title">Financeiro</p><p class="row-sub">Vendas, compras e despesas</p></div>
+              <span class="chevron">›</span>
+            </button>
           </div>
         </div>
       </section>
+
+      <dialog id="dialog-produto" class="recovery-dialog relatorio-dialog">
+        <h2>Produto mais vendido</h2>
+        <p class="row-sub">{{ periodo_rotulo }}</p>
+        <div class="list" style="margin-top:16px">
+          {% if produto_top %}
+            <div class="dashboard-list-item">
+              <span class="rank-badge">1</span>
+              <div class="row-main">
+                <p class="row-title">{{ produto_top.nome }}</p>
+                <p class="row-sub">{{ produto_top.quantidade }} unidades vendidas</p>
+              </div>
+              <strong class="wine">{{ produto_top.valor }}</strong>
+            </div>
+          {% else %}
+            <p class="count">Nenhuma venda no período.</p>
+          {% endif %}
+        </div>
+        <div class="dialog-acoes"><button type="button" class="button" data-fechar-relatorio>Fechar</button></div>
+      </dialog>
+
+      <dialog id="dialog-estoque" class="recovery-dialog relatorio-dialog">
+        <h2>Estoque baixo</h2>
+        <p class="row-sub">Produtos com 1 unidade em estoque</p>
+        <div class="list" style="margin-top:16px">
+          {% for produto in estoque_baixo %}
+            <div class="dashboard-list-item">
+              <div class="row-main">
+                <p class="row-title">{{ produto.nome_produto }}</p>
+                <p class="row-sub">SKU {{ produto.sku }}</p>
+              </div>
+              <strong class="wine">{{ produto.quantidade_estoque }} un.</strong>
+            </div>
+          {% empty %}
+            <p class="count">Nenhum produto com 1 unidade em estoque.</p>
+          {% endfor %}
+        </div>
+        <div class="dialog-acoes"><button type="button" class="button" data-fechar-relatorio>Fechar</button></div>
+      </dialog>
+
+      <dialog id="dialog-vendas" class="recovery-dialog relatorio-dialog">
+        <h2>Vendas realizadas</h2>
+        <p class="row-sub">{{ periodo_rotulo }} · {{ quantidade_vendas }} vendas</p>
+        <div class="list" style="margin-top:16px">
+          {% for venda in vendas_lista %}
+            <div class="dashboard-list-item">
+              <div class="row-main">
+                <p class="row-title">{{ venda.cliente }}</p>
+                <p class="row-sub">{{ venda.data }} · {{ venda.forma }} · desconto {{ venda.desconto }}</p>
+              </div>
+              <strong class="wine">{{ venda.total }}</strong>
+            </div>
+          {% empty %}
+            <p class="count">Nenhuma venda no período.</p>
+          {% endfor %}
+        </div>
+        <div class="dialog-acoes"><button type="button" class="button" data-fechar-relatorio>Fechar</button></div>
+      </dialog>
+
+      <dialog id="dialog-financeiro" class="recovery-dialog relatorio-dialog">
+        <h2>Financeiro</h2>
+        <p class="row-sub">{{ periodo_rotulo }}</p>
+        <div class="list" style="margin-top:16px">
+          <div class="dashboard-list-item">
+            <div class="row-main"><p class="row-title">Ganhos (vendas)</p></div>
+            <strong class="wine">{{ ganhos }}</strong>
+          </div>
+          <div class="dashboard-list-item">
+            <div class="row-main"><p class="row-title">Gastos (compras)</p></div>
+            <strong class="wine">{{ gastos }}</strong>
+          </div>
+          <div class="dashboard-list-item">
+            <div class="row-main"><p class="row-title">Resultado</p><p class="row-sub">Ganhos − gastos, sem custo dos produtos vendidos</p></div>
+            <strong class="wine">{{ resultado }}</strong>
+          </div>
+        </div>
+
+        <p class="eyebrow" style="margin-top:16px">Compras no período</p>
+        <div class="list">
+          {% for compra in compras_lista %}
+            <div class="dashboard-list-item">
+              <div class="row-main">
+                <p class="row-title">{{ compra.fornecedor }}</p>
+                <p class="row-sub">{{ compra.data }}{% if compra.nota %} · NF {{ compra.nota }}{% endif %}</p>
+              </div>
+              <strong class="wine">{{ compra.total }}</strong>
+            </div>
+          {% empty %}
+            <p class="count">Nenhuma compra no período.</p>
+          {% endfor %}
+        </div>
+        <div class="dialog-acoes"><button type="button" class="button" data-fechar-relatorio>Fechar</button></div>
+      </dialog>
+
       <button class="menu-backdrop" type="button" data-fundo-menu aria-label="Fechar menu" tabindex="-1" hidden></button>
       <nav class="nav" id="menu-principal" data-menu aria-label="Navegação principal">
         <div class="nav-top"><span>Menu principal</span><button class="menu-close" type="button" data-fechar-menu aria-label="Fechar menu">Fechar ×</button></div>
-         <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
+        <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
         <a class="nav-link" href="{% url 'dashboard' %}" data-tab="inicio"><span class="nav-icon">⌂</span>Dashboard</a>
         <a class="nav-link" href="{% url 'produtos' %}" data-tab="produtos"><span class="nav-icon">▦</span>Produtos</a>
         <a class="nav-link" href="{% url 'nova_venda' %}" data-tab="venda"><span class="nav-icon">＋</span>Venda</a>

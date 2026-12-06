@@ -14,4 +14,5 @@ urlpatterns = [
     path('', include('apps.vendas.urls')),
     path('', include('apps.estoque.urls')),
     path('', include('apps.trocas.urls')),
+    path('', include('apps.relatorios.urls')),
 ]  + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

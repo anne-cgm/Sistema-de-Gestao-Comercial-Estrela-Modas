@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'apps.vendas.apps.VendasConfig',
     'apps.estoque.apps.EstoqueConfig',
     'apps.trocas.apps.TrocasConfig',
+    'apps.relatorios.apps.RelatoriosConfig',
 ]
 
 AUTH_USER_MODEL = 'usuarios.Usuario'
