@@ -8,13 +8,12 @@ from .models import Venda
 
 class VendaForm(forms.Form):
     cliente = forms.ModelChoiceField(queryset=Cliente.objects.all(), required=False, empty_label='Consumidor não identificado', widget=forms.Select(attrs={'class': 'select'}))
-    desconto_aplicado = forms.DecimalField(min_value=0, max_digits=10, decimal_places=2, initial=0, widget=forms.NumberInput(attrs={'class': 'input', 'min': '0', 'step': '0.01'}))
+    aplicar_desconto = forms.BooleanField(required=False, initial=False, label='Aplicar desconto de 5%')
     forma_pagamento = forms.ChoiceField(choices=Venda.FormaPagamento.choices, widget=forms.Select(attrs={'class': 'select'}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['cliente'].label = 'Cliente'
-        self.fields['desconto_aplicado'].label = 'Desconto em reais'
         self.fields['forma_pagamento'].label = 'Forma de pagamento'
 
     def clean(self):

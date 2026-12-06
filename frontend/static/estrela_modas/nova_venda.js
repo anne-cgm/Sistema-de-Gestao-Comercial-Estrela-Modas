@@ -34,7 +34,6 @@ export default function iniciarNovaVenda() {
   const vazioEl = form.querySelector("[data-vazio]")
   const hiddenEl = form.querySelector("[data-hidden]")
   const botaoAbrirPopup = form.querySelector("[data-abrir-popup]")
-  const descontoEl = form.querySelector('[name="desconto_aplicado"]')
   const formaInput = form.querySelector("[data-forma-input]")
   const botoesForma = form.querySelectorAll("[data-forma]")
 
@@ -95,9 +94,14 @@ export default function iniciarNovaVenda() {
     vazioEl.hidden = itens.length > 0
   }
 
+    // Desconto de 5% só quando o checkbox estiver marcado, igual ao servidor
+  const DESCONTO_PERCENTUAL = 0.05
+  const descontoCheckbox = form.querySelector('[name="aplicar_desconto"]')
+
   function atualizarResumo() {
     const subtotal = itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0)
-    const desconto = Math.min(Math.max(Number(descontoEl.value) || 0, 0), subtotal)
+    const aplicar = Boolean(descontoCheckbox?.checked)
+    const desconto = aplicar ? Math.round(subtotal * DESCONTO_PERCENTUAL * 100) / 100 : 0
     const total = subtotal - desconto
 
     form.querySelector("[data-subtotal]").textContent = formatarMoeda(subtotal)
@@ -109,10 +113,10 @@ export default function iniciarNovaVenda() {
     botaoAbrirPopup.disabled = itens.length >= LIMITE_ITENS
   }
 
-  function atualizarTudo() {
+    function atualizarTudo() {
+    atualizarResumo()
     renderizarLista()
     sincronizarFormulario()
-    atualizarResumo()
   }
 
   // Se o produto já estiver na lista, soma a quantidade em vez de duplicar
@@ -145,6 +149,7 @@ export default function iniciarNovaVenda() {
 
   // Eventos do formulário
   form.addEventListener("input", atualizarResumo)
+  form.addEventListener("change", atualizarResumo)
 
   form.addEventListener("click", (evento) => {
     const remover = evento.target.closest("[data-remover-item]")
@@ -274,7 +279,6 @@ function iniciarCampoCliente(form) {
   busca.value = nomeEscolhido
 }
 
-// Popup de adicionar produto: pesquisa por nome ou código e envia o item para a venda
 // Popup de adicionar produto: pesquisa por nome ou código e envia o item para a venda
 function iniciarPopupProduto() {
   const popup = document.querySelector("[data-popup-produto]")

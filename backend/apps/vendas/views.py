@@ -1,4 +1,5 @@
 from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -19,7 +20,10 @@ from apps.clientes.models import Cliente
 from django.core.exceptions import ValidationError
 
 
-def registrar_venda(dados, linhas):
+DESCONTO_PERCENTUAL = Decimal('0.05')
+
+
+def registrar_venda(linhas, cliente, forma_pagamento, aplicar_desconto=False):
     """Grava Venda, ItemVenda e MovimentacaoEstoque em uma única transação."""
     with transaction.atomic():
         ids_produtos = {linha['produto'].pk for linha in linhas}
@@ -28,13 +32,11 @@ def registrar_venda(dados, linhas):
             for produto in Produto.objects.select_for_update().filter(pk__in=ids_produtos)
         }
 
-        # Soma as quantidades caso o mesmo produto apareça mais de uma vez
         quantidades = {}
         for linha in linhas:
             produto_id = linha['produto'].pk
             quantidades[produto_id] = quantidades.get(produto_id, 0) + linha['quantidade']
 
-        # Recalcula tudo com os preços do banco, nunca com os valores da tela
         subtotal = Decimal('0.00')
         for produto_id, quantidade in quantidades.items():
             produto = produtos[produto_id]
@@ -42,13 +44,16 @@ def registrar_venda(dados, linhas):
                 raise ValidationError(f'Estoque insuficiente para {produto.nome_produto}.')
             subtotal += produto.preco_venda * quantidade
 
-        desconto = dados['desconto_aplicado']
-        if desconto > subtotal:
-            raise ValidationError('O desconto não pode ser maior que o subtotal.')
+        # Desconto de 5% só quando o checkbox estiver marcado
+        desconto = Decimal('0.00')
+        if aplicar_desconto:
+            desconto = (subtotal * DESCONTO_PERCENTUAL).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP,
+            )
 
         venda = Venda.objects.create(
-            cliente=dados['cliente'],
-            forma_pagamento=dados['forma_pagamento'],
+            cliente=cliente,
+            forma_pagamento=forma_pagamento,
             desconto_aplicado=desconto,
             valor_total=subtotal - desconto,
         )
@@ -90,10 +95,15 @@ def nova_venda(request):
         if not linhas:
             form.add_error(None, 'Adicione pelo menos um produto à venda.')
         else:
+            dados = form.cleaned_data
             try:
-                registrar_venda(form.cleaned_data, linhas)
+                registrar_venda(
+                    linhas,
+                    dados['cliente'],
+                    dados['forma_pagamento'],
+                    dados['aplicar_desconto'],
+                )
             except ValidationError as erro:
-                # Erros de estoque e desconto aparecem na tela, acima do botão Finalizar
                 form.add_error(None, erro.message)
             else:
                 messages.success(request, 'Venda registrada e estoque atualizado.')

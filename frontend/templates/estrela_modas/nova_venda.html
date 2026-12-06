@@ -1333,6 +1333,20 @@
 .produto-escolhido strong { display: block; color: var(--wine); }
 .produto-escolhido span { font-size: 12px; color: var(--muted); }
 .produto-escolhido .button { margin-top: 0; }
+
+.desconto-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+.desconto-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pink);
+}
     </style>
   </head>
   <body>
@@ -1388,12 +1402,10 @@
 
           <div data-hidden>{{ itens_formset.management_form }}</div>
 
-          <label>
-            <span class="form-label">Desconto em reais</span>
-            {{ form.desconto_aplicado }}
-            {{ form.desconto_aplicado.errors }}
+          <label class="desconto-toggle">
+            {{ form.aplicar_desconto }}
+            <span>Aplicar desconto de 5%</span>
           </label>
-
 
 
           <div class="resumo" data-resumo>
@@ -1402,7 +1414,7 @@
               <strong data-subtotal>R$ 0,00</strong>
             </div>
             <div class="resumo-linha resumo-desconto">
-              <span>Desconto</span>
+              <span>Desconto (5%)</span>
               <strong data-desconto>R$ 0,00</strong>
             </div>
             <div class="resumo-linha resumo-total">
