@@ -2,47 +2,46 @@
 name: CD - Build and Publish Docker Image
 
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types:
-      - completed
+  push:
     branches:
       - main
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
 
 jobs:
+  validar:
+    name: Executar CI
+    uses: ./.github/workflows/ci.yml
 
   # ETAPA 1: Construir e publicar a imagem
   build-and-publish:
     name: Build and Publish Image
 
+    permissions:
+      contents: write
+      packages: write
+
     outputs:
       version: ${{ steps.version.outputs.version }}
 
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.head_branch == 'main'
+    needs: validar
 
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout do código
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Calcular próxima versão
         id: version
-        uses: actions/github-script@v7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const sha = context.payload.workflow_run.head_sha;
+            const sha = context.sha;
 
             const tags = await github.paginate(
               github.rest.repos.listTags,
@@ -92,10 +91,10 @@ jobs:
             core.info(`Versão calculada: ${version}`);
 
       - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Autenticar no GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -103,16 +102,16 @@ jobs:
 
       - name: Gerar tags da imagem
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/anne-cgm/sistema-de-gestao-comercial-estrela-modas
           tags: |
             type=raw,value=${{ steps.version.outputs.version }}
             type=raw,value=latest
-            type=raw,value=sha-${{ github.event.workflow_run.head_sha }}
+            type=raw,value=sha-${{ github.sha }}
 
       - name: Construir e publicar imagem
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: ./Dockerfile
@@ -121,10 +120,10 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
       - name: Registrar versão no Git
-        uses: actions/github-script@v7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           VERSION_TAG: ${{ steps.version.outputs.tag_name }}
-          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMIT_SHA: ${{ github.sha }}
         with:
           script: |
             const ref = `refs/tags/${process.env.VERSION_TAG}`;
@@ -166,20 +165,24 @@ jobs:
 
     needs: build-and-publish
 
-    if: >-
-      needs.build-and-publish.result == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read
+
+    if: needs.build-and-publish.result == 'success'
 
     runs-on: [self-hosted, windows, x64]
 
     timeout-minutes: 15
 
+    env:
+      DEBUG: 'False'
+      ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS || 'localhost,127.0.0.1' }}
+
     steps:
 
       - name: Checkout do código
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Identificar imagem publicada
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
@@ -195,7 +198,7 @@ jobs:
           )
 
       - name: Autenticar no GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -206,6 +209,7 @@ jobs:
         env:
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS }}
         run: |
 
           if ([string]::IsNullOrWhiteSpace($env:SECRET_KEY)) {
@@ -216,10 +220,18 @@ jobs:
             throw "DATABASE_URL não configurada."
           }
 
+          $allowedHosts = $env:ALLOWED_HOSTS
+          if ([string]::IsNullOrWhiteSpace($allowedHosts)) {
+            $allowedHosts = "localhost,127.0.0.1"
+          }
+          $allowedHosts = @($allowedHosts -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+          $allowedHosts += @('localhost', '127.0.0.1')
+          $allowedHosts = ($allowedHosts | Sort-Object -Unique) -join ','
+
           $content = @"
           SECRET_KEY=$env:SECRET_KEY
           DEBUG=False
-          ALLOWED_HOSTS=localhost,127.0.0.1
+          ALLOWED_HOSTS=$allowedHosts
           DATABASE_URL=$env:DATABASE_URL
           PORT=8000
           "@
@@ -232,10 +244,21 @@ jobs:
             [System.Text.UTF8Encoding]::new($false)
           )
 
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_ENV,
+            "ALLOWED_HOSTS=$allowedHosts`n",
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
       - name: Baixar imagem publicada
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         run: |
           docker compose pull web
+
+      - name: Aplicar migrações do banco
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        run: |
+          docker compose run --rm web python manage.py migrate --noinput
 
       - name: Atualizar aplicação
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
@@ -248,6 +271,35 @@ jobs:
           docker compose ps
 
           docker compose exec -T web python manage.py check
+
+      - name: Aguardar resposta HTTP da aplicação
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        run: |
+          $tentativa = 0
+          $carregou = $false
+
+          while ($tentativa -lt 30 -and -not $carregou) {
+            try {
+              $resposta = Invoke-WebRequest `
+                -Uri "http://127.0.0.1:8000/login/" `
+                -UseBasicParsing `
+                -TimeoutSec 5
+
+              $carregou = $resposta.StatusCode -eq 200
+            } catch {
+              $carregou = $false
+            }
+
+            if (-not $carregou) {
+              Start-Sleep -Seconds 2
+              $tentativa++
+            }
+          }
+
+          if (-not $carregou) {
+            docker compose logs --tail 100 web
+            throw "A aplicação não respondeu em http://127.0.0.1:8000/login/."
+          }
 
       - name: Registrar imagem utilizada
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}

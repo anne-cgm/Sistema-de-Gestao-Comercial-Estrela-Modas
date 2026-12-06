@@ -8,7 +8,6 @@ from django.utils import timezone
 
 from .forms import PagamentoDebitoForm
 from apps.vendas.models import Venda
-from apps.usuarios.models import ConfiguracaoPermissoesFuncionarios
 from .models import Cliente, PagamentoDebito, MovimentacaoCredito
 
 
@@ -19,9 +18,6 @@ class ClienteDetalhesViewTests(TestCase):
             nome='Usuário de teste',
             email='teste@email.com',
             password='senha-teste-123',
-        )
-        ConfiguracaoPermissoesFuncionarios.objects.create(
-            permissoes=['clientes'],
         )
         self.client.force_login(user)
         self.cliente = Cliente.objects.create(
@@ -195,10 +191,6 @@ class DebitosViewTests(TestCase):
             email='teste@email.com',
             password='senha-teste-123'
         )
-        ConfiguracaoPermissoesFuncionarios.objects.create(
-            permissoes=['debitos', 'vendas'],
-        )
-
         self.client.force_login(self.user)
 
         self.cliente = Cliente.objects.create(

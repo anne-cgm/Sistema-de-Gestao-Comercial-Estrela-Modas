@@ -1207,12 +1207,6 @@
         flex: 0 0 auto;
         accent-color: var(--wine);
       }
-      .password-note {
-        margin: -6px 0 0;
-        color: var(--muted);
-        font-size: 10px;
-        line-height: 1.5;
-      }
       .employee-permissions {
         margin-top: 18px;
         overflow: hidden;
@@ -1226,17 +1220,12 @@
         cursor: pointer;
         list-style: none;
       }
-      .employee-permissions-head::-webkit-details-marker {
-        display: none;
-      }
-      .employee-permissions-head .summary-title {
-        margin-bottom: 4px;
-      }
+      .employee-permissions-head::-webkit-details-marker { display: none; }
+      .employee-permissions-head .summary-title { margin-bottom: 4px; }
       .employee-permissions-toggle {
         display: flex;
         align-items: center;
         gap: 7px;
-        flex: 0 0 auto;
         color: var(--wine);
         font-size: 11px;
         font-weight: 700;
@@ -1259,8 +1248,12 @@
         display: flex;
         justify-content: flex-end;
       }
-      .employee-permissions-actions .button {
-        width: auto;
+      .employee-permissions-actions .button { width: auto; }
+      .password-note {
+        margin: -6px 0 0;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.5;
       }
       .user-form-actions {
         display: flex;
@@ -1357,6 +1350,131 @@
         font-size: 12px;
         text-align: center;
       }
+      .audit-section {
+        margin-top: 34px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: linear-gradient(145deg, #fffdf9, #f8f2e8);
+        padding: 20px;
+        box-shadow: 0 8px 24px rgb(73 35 22 / 5%);
+      }
+      .audit-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .audit-heading-copy { display: flex; align-items: flex-start; gap: 12px; }
+      .audit-actions { display: flex; align-items: center; gap: 8px; }
+      .audit-count { color: var(--muted); font-size: 10px; white-space: nowrap; }
+      .audit-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 14px 0; }
+      .audit-filter-field { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 600; }
+      .audit-filter-field input, .audit-filter-field select { min-width: 180px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); font: inherit; }
+      .audit-filter-field input { min-width: 150px; }
+      .audit-heading-icon {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid #e6d6b8;
+        border-radius: 12px;
+        background: #f7edda;
+        color: var(--wine);
+        font-size: 20px;
+      }
+      button.audit-heading-icon { cursor: pointer; transition: background 150ms ease, transform 150ms ease; }
+      button.audit-heading-icon:hover { background: #efe0c4; }
+      button.audit-heading-icon:focus-visible { outline: 3px solid #a66a2e; outline-offset: 3px; }
+      button.audit-heading-icon[aria-busy="true"] { opacity: .65; }
+      .audit-heading .summary-title { margin: 0 0 3px; font-size: 27px; }
+      .audit-list { gap: 6px; }
+      .audit-card {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr);
+        gap: 12px;
+        border: 1px solid #e9dfd0;
+        border-radius: 9px;
+        background: #fff;
+        padding: 10px 12px;
+        transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+      }
+      .audit-card:hover {
+        transform: translateY(-1px);
+        border-color: #d4bc91;
+        box-shadow: 0 7px 18px rgb(73 35 22 / 7%);
+      }
+      .audit-date {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-right: 1px solid #eee5d8;
+        padding-right: 10px;
+      }
+      .audit-date-day { color: var(--wine); font-size: 11px; font-weight: 700; }
+      .audit-date-time { margin-top: 3px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+      .audit-main { min-width: 0; }
+      .audit-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .audit-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid #e8dece;
+        border-radius: 999px;
+        background: #f8f3e9;
+        padding: 3px 7px;
+        color: #684c25;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+      }
+      .audit-badge::before { width: 6px; height: 6px; border-radius: 50%; background: #b08a4c; content: ''; }
+      .audit-badge--sale { border-color: #cfe2cc; background: #f1f7ef; color: #365c37; }
+      .audit-badge--sale::before { background: #5d8a57; }
+      .audit-description { margin: 5px 0 6px; color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.4; }
+      .audit-actor { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; }
+      .audit-avatar {
+        display: grid;
+        width: 21px;
+        height: 21px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid #e7d7b8;
+        border-radius: 50%;
+        background: #fbf4e5;
+        color: var(--wine);
+        font-size: 9px;
+        font-weight: 700;
+      }
+      .audit-actor strong { color: var(--text); font-size: 9px; }
+      .audit-details { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+      .audit-detail {
+        border: 1px solid #eee7db;
+        border-radius: 6px;
+        background: #fdfbf7;
+        padding: 3px 6px;
+        color: #665b4c;
+        font-size: 9px;
+      }
+      .audit-empty {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        border: 1px dashed #d9cbb5;
+        border-radius: 12px;
+        background: rgb(255 255 255 / 60%);
+        padding: 28px 16px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .audit-empty-icon { color: #b3935f; font-size: 25px; }
+      .audit-empty strong { color: var(--wine); font-size: 12px; }
+      .audit-empty span { font-size: 10px; line-height: 1.5; }
+      .audit-more-wrap { display: flex; justify-content: center; padding-top: 14px; }
+      .audit-more-wrap[hidden] { display: none; }
+      .audit-more { width: auto; min-height: 38px; }
       @media (max-width: 639px) {
         .user-form-grid {
           grid-template-columns: 1fr;
@@ -1364,6 +1482,7 @@
         .permission-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+        .employee-permissions-actions .button { width: 100%; }
         .users-toolbar {
           align-items: stretch;
           flex-direction: column;
@@ -1371,12 +1490,18 @@
         .users-toolbar .button {
           width: 100%;
         }
-        .employee-permissions-head {
-          align-items: center;
-        }
-        .employee-permissions-actions .button {
-          width: 100%;
-        }
+        .audit-section { margin-right: -4px; margin-left: -4px; padding: 15px; }
+        .audit-card { grid-template-columns: 1fr; gap: 7px; padding: 9px 10px; }
+        .audit-date { flex-direction: row; justify-content: flex-start; align-items: center; gap: 7px; border-right: 0; border-bottom: 1px solid #eee5d8; padding: 0 0 5px; }
+        .audit-date-time { margin-top: 0; }
+        .audit-heading .summary-title { font-size: 24px; }
+        .audit-card-head { align-items: flex-start; }
+        .audit-heading { align-items: center; }
+        .audit-heading-copy { min-width: 0; }
+        .audit-heading-icon { width: 36px; height: 36px; }
+        .audit-actions { flex-direction: column-reverse; align-items: flex-end; gap: 4px; }
+        .audit-count { font-size: 9px; }
+        .audit-more { width: 100%; }
       }
           a, a:hover, a:focus, a:active { text-decoration: none; }
     </style>
@@ -1416,26 +1541,6 @@
               <p class="stat-sub">acesso completo</p>
             </article>
           </div>
-
-          <details class="card employee-permissions">
-            <summary class="employee-permissions-head">
-              <div>
-                <p class="eyebrow">Acesso da equipe</p>
-                <h2 class="summary-title">Permissões dos funcionários</h2>
-                <p class="count">Esta configuração é aplicada igualmente a todos os funcionários.</p>
-              </div>
-              <span class="employee-permissions-toggle">Configurar</span>
-            </summary>
-            <div class="employee-permissions-body">
-              <div class="permission-grid"
-                   data-lista-permissoes-funcionarios
-                   data-url="{% url 'api_permissoes_funcionarios' %}"></div>
-              <p class="permission-feedback" data-feedback-permissoes role="status" aria-live="polite" hidden></p>
-              <div class="employee-permissions-actions">
-                <button class="button" type="button" data-salvar-permissoes-funcionarios>Salvar permissões</button>
-              </div>
-            </div>
-          </details>
 
           <div class="users-toolbar">
             <div>
@@ -1503,6 +1608,39 @@
           <div class="list" data-lista-usuarios data-url="{% url 'api_usuarios' %}">
             <p class="card users-empty">Carregando usuários...</p>
           </div>
+
+          <section class="audit-section" aria-labelledby="titulo-auditoria">
+            <div class="audit-heading">
+              <div class="audit-heading-copy">
+                <button class="audit-heading-icon" type="button" data-atualizar-auditoria aria-label="Atualizar rastreabilidade" title="Atualizar rastreabilidade">↻</button>
+                <div>
+                  <h2 class="summary-title" id="titulo-auditoria">Rastreabilidade</h2>
+                  <p class="count">Histórico de acessos e movimentações do sistema.</p>
+                </div>
+              </div>
+              <div class="audit-actions">
+                <span class="audit-count" data-total-auditoria>0 registros</span>
+              </div>
+            </div>
+            <div class="audit-filters" aria-label="Filtros da rastreabilidade">
+              <label class="audit-filter-field" for="filtro-auditoria-mes">Mês
+                <input id="filtro-auditoria-mes" type="month" data-filtro-auditoria-mes />
+              </label>
+              <label class="audit-filter-field" for="filtro-auditoria-usuario">Usuário
+                <select id="filtro-auditoria-usuario" data-filtro-auditoria-usuario>
+                  <option value="">Todos os usuários</option>
+                </select>
+              </label>
+              <button class="button button--outline button--small" type="button" data-aplicar-filtros-auditoria>Filtrar</button>
+              <button class="button button--outline button--small" type="button" data-limpar-filtros-auditoria>Limpar</button>
+            </div>
+            <div class="list audit-list" data-lista-auditoria data-url="{% url 'api_auditoria' %}" aria-live="polite">
+              <p class="audit-empty"><span class="audit-empty-icon" aria-hidden="true">◷</span><strong>Carregando movimentações</strong><span>Buscando as atividades mais recentes.</span></p>
+            </div>
+            <div class="audit-more-wrap" data-controle-paginacao-auditoria hidden>
+              <button class="button button--outline button--small audit-more" type="button" data-carregar-mais-auditoria>Carregar movimentações anteriores</button>
+            </div>
+          </section>
         </div>
       </section>
       <button class="menu-backdrop" type="button" data-fundo-menu aria-label="Fechar menu" tabindex="-1" hidden></button>

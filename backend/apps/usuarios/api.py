@@ -5,7 +5,7 @@ import logging
 import hashlib
 from django.core.mail import send_mail
 from functools import wraps
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
@@ -13,13 +13,25 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from .models import ConfiguracaoPermissoesFuncionarios, Usuario
-from .permissoes import PAGINAS_PERMITIDAS, PERMISSOES_DISPONIVEIS, permissoes_ativas_do_funcionario
+from .models import (
+    RegistroAuditoria,
+    Usuario,
+    limpar_registros_auditoria_expirados,
+    limite_retencao_auditoria,
+    registrar_auditoria,
+)
+from .permissoes import (
+    PERMISSOES_FUNCIONARIO,
+    PERMISSOES_DISPONIVEIS,
+    PERMISSOES_FIXAS_FUNCIONARIOS,
+    PAGINAS_PERMITIDAS,
+    permissoes_ativas_do_funcionario,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +88,14 @@ def _ler_json(request):
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None
     return dados if isinstance(dados, dict) else None
+
+
+def _registrar_auditoria_api_seguro(request, *args, **kwargs):
+    """Não falha o cadastro/edição de usuário se a tabela de auditoria estiver indisponível."""
+    try:
+        registrar_auditoria(request, *args, **kwargs)
+    except DatabaseError:
+        logger.exception('Falha ao registrar auditoria da operação de usuário.')
 
 
 def _serializar_usuario(usuario):
@@ -186,6 +206,11 @@ def api_usuarios(request):
         is_active=validacao['ativo'],
         ativo=validacao['ativo'],
     )
+    _registrar_auditoria_api_seguro(
+        request, 'usuario_criado', f'Cadastrou o usuário {usuario.login}.',
+        entidade='usuario', entidade_id=usuario.pk,
+        detalhes={'login': usuario.login, 'perfil': validacao['perfil'], 'ativo': validacao['ativo']},
+    )
     return JsonResponse({
         'usuario': _serializar_usuario(usuario),
         'mensagem': 'Usuário cadastrado com sucesso.',
@@ -206,6 +231,11 @@ def api_usuario_detalhe(request, pk):
             return JsonResponse({'erro': 'Você não pode excluir o usuário conectado.'}, status=400)
 
         login_excluido = usuario.login
+        _registrar_auditoria_api_seguro(
+            request, 'usuario_excluido', f'Excluiu o usuário {usuario.login}.',
+            entidade='usuario', entidade_id=usuario.pk,
+            detalhes={'login': usuario.login},
+        )
         usuario.delete()
         return JsonResponse({'excluido': True, 'login': login_excluido})
 
@@ -221,6 +251,7 @@ def api_usuario_detalhe(request, pk):
     if usuario.pk == request.user.pk and validacao['perfil'] != 'administrador':
         return JsonResponse({'erro': 'Você não pode remover seu próprio acesso de administrador.'}, status=400)
 
+    login_anterior = usuario.login
     usuario.login = validacao['login']
     usuario.nome = validacao['nome']
     usuario.email = validacao['email']
@@ -229,33 +260,90 @@ def api_usuario_detalhe(request, pk):
     usuario.is_superuser = validacao['perfil'] == 'administrador'
     usuario.is_staff = usuario.is_superuser
     if validacao['senha']:
+        # Revalida antes de persistir para tornar explícita a proteção nesta operação.
+        validate_password(validacao['senha'], usuario)
         usuario.set_password(validacao['senha'])
     usuario.save()
+    _registrar_auditoria_api_seguro(
+        request, 'usuario_atualizado', f'Atualizou o usuário {usuario.login}.',
+        entidade='usuario', entidade_id=usuario.pk,
+        detalhes={'login_anterior': login_anterior, 'login': usuario.login,
+                  'perfil': validacao['perfil'], 'ativo': validacao['ativo'],
+                  'senha_alterada': bool(validacao['senha'])},
+    )
     return JsonResponse({'usuario': _serializar_usuario(usuario)})
 
 
-@require_http_methods(['GET', 'PUT'])
+@require_http_methods(['GET'])
+@_administrador_api
+def api_auditoria(request):
+    try:
+        offset = max(0, int(request.GET.get('offset', 0)))
+        limite = min(100, max(1, int(request.GET.get('limite', 100))))
+    except (TypeError, ValueError):
+        return JsonResponse({'erro': 'A paginação informada é inválida.'}, status=400)
+    limpar_registros_auditoria_expirados()
+    # Não mostra registros de navegação nem alterações com mais de 12 meses.
+    todos = RegistroAuditoria.objects.exclude(acao='acesso_pagina').filter(
+        criado_em__gte=limite_retencao_auditoria(),
+    )
+    mes = request.GET.get('mes', '').strip()
+    login = request.GET.get('usuario', '').strip()
+    if mes:
+        try:
+            inicio = datetime.strptime(mes, '%Y-%m')
+        except ValueError:
+            return JsonResponse({'erro': 'O mês informado é inválido.'}, status=400)
+        if inicio.strftime('%Y-%m') != mes:
+            return JsonResponse({'erro': 'O mês informado é inválido.'}, status=400)
+        if inicio.month == 12:
+            proximo_mes = inicio.replace(year=inicio.year + 1, month=1)
+        else:
+            proximo_mes = inicio.replace(month=inicio.month + 1)
+        todos = todos.filter(
+            criado_em__gte=timezone.make_aware(inicio),
+            criado_em__lt=timezone.make_aware(proximo_mes),
+        )
+    if login:
+        todos = todos.filter(login_usuario=login)
+
+    usuarios = (
+        RegistroAuditoria.objects.exclude(acao='acesso_pagina')
+        .filter(criado_em__gte=limite_retencao_auditoria())
+        .order_by()
+        .values_list('login_usuario', 'nome_usuario')
+        .distinct()
+        .order_by('nome_usuario', 'login_usuario')
+    )
+    todos = todos.order_by('-criado_em', '-pk')
+    total = todos.count()
+    registros = todos.select_related('usuario')[offset:offset + limite]
+    return JsonResponse({'registros': [{
+        'id': registro.pk,
+        'data_hora': registro.criado_em.isoformat(),
+        'usuario': registro.nome_usuario,
+        'login': registro.login_usuario,
+        'acao': registro.acao,
+        'descricao': registro.descricao,
+        'entidade': registro.entidade,
+        'entidade_id': registro.entidade_id,
+        'detalhes': registro.detalhes,
+    } for registro in registros], 'usuarios': [
+        {'login': login_usuario, 'nome': nome_usuario}
+        for login_usuario, nome_usuario in usuarios
+    ], 'total': total,
+        'proximo_offset': offset + len(registros),
+        'tem_mais': offset + len(registros) < total,
+    })
+
+
+@require_http_methods(['GET'])
 @_administrador_api
 def api_permissoes_funcionarios(request):
-    # Guarda uma única configuração compartilhada entre todas as contas de funcionário.
-    configuracao, _ = ConfiguracaoPermissoesFuncionarios.objects.get_or_create(pk=1)
-    if request.method == 'GET':
-        return JsonResponse({
-            'permissoes': configuracao.permissoes,
-            'opcoes': PAGINAS_PERMITIDAS,
-        })
-
-    dados = _ler_json(request)
-    permissoes = dados.get('permissoes') if dados else None
-    if not isinstance(permissoes, list) or any(not isinstance(item, str) for item in permissoes):
-        return JsonResponse({'erro': 'Envie uma lista de permissões válida.'}, status=400)
-    desconhecidas = sorted(set(permissoes) - PERMISSOES_DISPONIVEIS)
-    if desconhecidas:
-        return JsonResponse({'erro': 'Há permissões desconhecidas.', 'itens': desconhecidas}, status=400)
-
-    configuracao.permissoes = sorted(set(permissoes))
-    configuracao.save(update_fields=['permissoes', 'atualizado_em'])
-    return JsonResponse({'permissoes': configuracao.permissoes})
+    return JsonResponse({
+        'permissoes': sorted(PERMISSOES_FIXAS_FUNCIONARIOS),
+        'opcoes': PAGINAS_PERMITIDAS,
+    })
 
 
 @login_required
@@ -267,9 +355,15 @@ def api_acesso_atual(request):
         if administrador
         else sorted(permissoes_ativas_do_funcionario())
     )
+    acoes = {
+        modulo: sorted(acoes_disponiveis)
+        for modulo, acoes_disponiveis in PERMISSOES_FUNCIONARIO.items()
+        if administrador or modulo in permissoes
+    }
     return JsonResponse({
         'perfil': 'administrador' if administrador else 'funcionario',
         'permissoes': permissoes,
+        'acoes': acoes,
     })
 
 

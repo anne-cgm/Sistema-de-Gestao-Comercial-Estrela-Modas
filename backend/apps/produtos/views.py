@@ -59,7 +59,7 @@ def produtos(request):
 
 
 @login_required
-@exigir_permissao('produtos')
+@exigir_permissao('produtos', acao='inserir')
 def novo_produto(request):
     form = ProdutoForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
@@ -75,8 +75,6 @@ def novo_produto(request):
         messages.success(request, 'Produto cadastrado com sucesso.')
         return redirect('produtos')
     return render(request, 'estrela_modas/novo_produto.html', {'form': form})
-
-
 @login_required
 @exigir_permissao('produtos')
 def produto_detalhes(request, produto_id):

@@ -1,35 +1,35 @@
-from decimal import Decimal
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.shortcuts import redirect, render
-from django.http import JsonResponse
-from django.views.decorators.http import require_GET
 from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET
 
+from apps.clientes.models import Cliente
 from apps.estoque.models import MovimentacaoEstoque
 from apps.produtos.models import Produto
+from apps.usuarios.models import registrar_auditoria
 from apps.usuarios.permissoes import exigir_permissao
 from .forms import ItemVendaFormSet, VendaForm
 from .models import ItemVenda, Venda
-from apps.clientes.models import Cliente
-
-
-from django.core.exceptions import ValidationError
 
 
 DESCONTO_PERCENTUAL = Decimal('0.05')
 
 
-def registrar_venda(linhas, cliente, forma_pagamento, aplicar_desconto=False):
-    """Grava Venda, ItemVenda e MovimentacaoEstoque em uma única transação."""
+def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=False):
+    """Grava Venda, ItemVenda, MovimentacaoEstoque e auditoria em uma única transação."""
     with transaction.atomic():
         ids_produtos = {linha['produto'].pk for linha in linhas}
         produtos = {
             produto.pk: produto
-            for produto in Produto.objects.select_for_update().filter(pk__in=ids_produtos)
+            for produto in Produto.objects.select_for_update()
+            .filter(pk__in=ids_produtos)
+            .order_by('pk')
         }
 
         quantidades = {}
@@ -52,6 +52,7 @@ def registrar_venda(linhas, cliente, forma_pagamento, aplicar_desconto=False):
             )
 
         venda = Venda.objects.create(
+            funcionario=request.user,
             cliente=cliente,
             forma_pagamento=forma_pagamento,
             desconto_aplicado=desconto,
@@ -74,6 +75,18 @@ def registrar_venda(linhas, cliente, forma_pagamento, aplicar_desconto=False):
                 quantidade=quantidade,
                 motivo=f'Saída da venda #{venda.pk}',
             )
+
+        # Auditoria dentro da transação: se falhar, a venda inteira é desfeita
+        registrar_auditoria(
+            request, 'venda_criada', f'Registrou a venda #{venda.pk}.',
+            entidade='venda', entidade_id=venda.pk,
+            detalhes={
+                'valor_total': str(venda.valor_total),
+                'forma_pagamento': venda.get_forma_pagamento_display(),
+                'quantidade_itens': sum(quantidades.values()),
+                'cliente': cliente.nome_cliente if cliente else None,
+            },
+        )
 
     return venda
 
@@ -98,6 +111,7 @@ def nova_venda(request):
             dados = form.cleaned_data
             try:
                 registrar_venda(
+                    request,
                     linhas,
                     dados['cliente'],
                     dados['forma_pagamento'],
@@ -120,6 +134,7 @@ def nova_venda(request):
         'cliente_inicial': cliente_inicial,
     })
 
+
 @login_required
 @exigir_permissao('vendas')
 @require_GET
@@ -132,6 +147,7 @@ def buscar_clientes(request):
     return JsonResponse({
         'resultados': [{'id': cliente.pk, 'nome': cliente.nome_cliente} for cliente in clientes],
     })
+
 
 @login_required
 @exigir_permissao('vendas')
