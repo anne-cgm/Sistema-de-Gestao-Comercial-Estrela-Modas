@@ -1,5 +1,6 @@
 """Testes do registro de compras e dos efeitos no estoque."""
 
+import json
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -61,8 +62,63 @@ class ComprasViewTests(TestCase):
 
         self.assertEqual(resposta.status_code, 200)
         self.assertContains(resposta, 'Registrar compra')
+        self.assertNotContains(resposta, 'Fornecedor')
+        self.assertNotContains(resposta, 'Nota fiscal')
         self.assertIn(self.produto, resposta.context['form'].fields['produto'].queryset)
         self.assertEqual(resposta.context['compras_recentes'].count(), 0)
+
+    def test_registro_em_lote_atualiza_todos_os_produtos_e_cria_uma_compra(self):
+        segundo_produto = Produto.objects.create(
+            nome_produto='Saia de teste',
+            sku='COMPRA-002',
+            preco_custo=Decimal('20.00'),
+            preco_venda=Decimal('40.00'),
+            quantidade_estoque=2,
+            estoque_minimo=1,
+            qr_code='qrcodes/compra-teste-2.png',
+        )
+        itens = [
+            {'produtoId': self.produto.pk, 'quantidadeRecebida': 3, 'precoCusto': '15.50'},
+            {'produtoId': segundo_produto.pk, 'quantidadeRecebida': 2, 'precoCusto': '18.25'},
+        ]
+
+        resposta = self.client.post(self.url, {
+            'itens_compra_json': json.dumps(itens),
+        }, follow=True)
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Compra registrada e estoque atualizado.')
+        compra = Compra.objects.get()
+        self.assertEqual(compra.valor_total, Decimal('83.00'))
+        self.assertEqual(compra.fornecedor_nome, '')
+        self.assertEqual(compra.numero_nota_fiscal, '')
+        self.assertEqual(compra.itens.count(), 2)
+        self.assertEqual(MovimentacaoEstoque.objects.filter(motivo=f'Entrada da compra #{compra.pk}').count(), 2)
+
+        self.produto.refresh_from_db()
+        segundo_produto.refresh_from_db()
+        self.assertEqual(self.produto.quantidade_estoque, 7)
+        self.assertEqual(self.produto.preco_custo, Decimal('15.50'))
+        self.assertEqual(segundo_produto.quantidade_estoque, 4)
+        self.assertEqual(segundo_produto.preco_custo, Decimal('18.25'))
+
+    def test_lote_invalido_nao_cria_compra_nem_altera_estoque(self):
+        itens = [
+            {'produtoId': self.produto.pk, 'quantidadeRecebida': 0, 'precoCusto': '15.50'},
+        ]
+
+        resposta = self.client.post(self.url, {
+            'itens_compra_json': json.dumps(itens),
+        })
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertTrue(resposta.context['lote_form'].errors)
+        self.assertEqual(Compra.objects.count(), 0)
+        self.assertEqual(ItemCompra.objects.count(), 0)
+        self.assertEqual(MovimentacaoEstoque.objects.count(), 0)
+        self.produto.refresh_from_db()
+        self.assertEqual(self.produto.quantidade_estoque, 4)
+        self.assertEqual(self.produto.preco_custo, Decimal('12.00'))
 
     def test_registro_sem_fornecedor_atualiza_compra_item_e_estoque(self):
         """Uma compra sem fornecedor ou nota grava todos os efeitos de estoque."""
