@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
@@ -5,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.db.models.aggregates import Sum
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
@@ -140,10 +143,16 @@ def despesas(request):
         form.save()
         messages.success(request, 'Despesa registrada.')
         return redirect('despesas')
-    return render(request, 'estrela_modas/registro.html', {
+    inicio_mes = timezone.localdate().replace(day=1)
+    despesas_mes = Despesa.objects.filter(data_despesa__gte=inicio_mes)
+    total_mes = despesas_mes.aggregate(t=Sum('valor_despesa'))['t'] or Decimal('0.00')
+    total_geral = Despesa.objects.aggregate(t=Sum('valor_despesa'))['t'] or Decimal('0.00')
+
+    return render(request, 'estrela_modas/despesas.html', {
         'form': form,
-        'titulo': 'Registrar despesa',
-        'subtitulo': 'Lance os gastos operacionais da loja.',
         'registros': Despesa.objects.all()[:8],
-        'tipo_registro': 'despesa',
+        'total_mes': total_mes,
+        'quantidade_mes': despesas_mes.count(),
+        'total_geral': total_geral,
+        'quantidade_geral': Despesa.objects.count(),
     })
