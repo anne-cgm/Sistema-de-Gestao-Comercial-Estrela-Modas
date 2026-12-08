@@ -6,14 +6,14 @@ from django.shortcuts import redirect, render
 
 from apps.produtos.models import Produto
 from apps.usuarios.permissoes import exigir_permissao
-from .forms import CompraEntradaForm
+from .forms import CompraEntradaForm, CompraLoteForm
 from .models import Compra, ItemCompra, MovimentacaoEstoque
 
 
 @login_required
 @exigir_permissao('estoque')
 def estoque(request):
-    """Controla entradas/saídas manuais, exibe alertas de nível mínimo e histórico."""
+    # Controla movimentações manuais e mostra alertas e histórico do estoque.
     if request.method == 'POST':
         produto_id = request.POST.get('produto_id')
         tipo_form = request.POST.get('tipo', '').strip().upper()
@@ -100,7 +100,69 @@ def estoque(request):
 @login_required
 @exigir_permissao('compras')
 def compras(request):
-    """Registra uma compra, cria a entrada de estoque e mostra as compras recentes."""
+    # Registra compras, atualiza o estoque e lista os registros recentes.
+    lote_form = CompraLoteForm()
+
+    if request.method == 'POST' and 'itens_compra_json' in request.POST:
+        lote_form = CompraLoteForm(request.POST)
+        if lote_form.is_valid():
+            itens = lote_form.cleaned_data['itens_compra_json']
+            ids_produtos = {item['produto'].pk for item in itens}
+            try:
+                with transaction.atomic():
+                    produtos_bloqueados = Produto.objects.select_for_update().filter(
+                        pk__in=ids_produtos,
+                        ativo=True,
+                    ).in_bulk()
+                    if len(produtos_bloqueados) != len(ids_produtos):
+                        lote_form.add_error(
+                            'itens_compra_json',
+                            'Um dos produtos foi desativado. Atualize a página e tente novamente.',
+                        )
+                    else:
+                        valor_total = sum(
+                            (item['custo'] * item['quantidade'] for item in itens),
+                            start=0,
+                        )
+                        compra = Compra.objects.create(
+                            fornecedor_nome='',
+                            numero_nota_fiscal='',
+                            valor_total=valor_total,
+                        )
+                        for item in itens:
+                            produto = produtos_bloqueados[item['produto'].pk]
+                            ItemCompra.objects.create(
+                                compra=compra,
+                                produto=produto,
+                                quantidade=item['quantidade'],
+                                preco_custo_unitario=item['custo'],
+                            )
+                            produto.quantidade_estoque += item['quantidade']
+                            produto.preco_custo = item['custo']
+                            produto.save(update_fields=['quantidade_estoque', 'preco_custo'])
+                            MovimentacaoEstoque.objects.create(
+                                produto=produto,
+                                tipo=MovimentacaoEstoque.Tipo.ENTRADA,
+                                quantidade=item['quantidade'],
+                                motivo=f'Entrada da compra #{compra.pk}',
+                            )
+            except Produto.DoesNotExist:
+                lote_form.add_error(
+                    'itens_compra_json',
+                    'Um dos produtos não está mais disponível. Atualize a página e tente novamente.',
+                )
+            else:
+                if not lote_form.errors:
+                    messages.success(request, 'Compra registrada e estoque atualizado.')
+                    return redirect('compras')
+
+        return render(request, 'estrela_modas/compras.html', {
+            'form': CompraEntradaForm(),
+            'lote_form': lote_form,
+            'compras_recentes': Compra.objects.prefetch_related('itens__produto')[:5],
+        })
+
+    # Mantém o processamento do formato simples para formulários antigos e integrações existentes.
     dados_enviados = request.POST if request.method == 'POST' else None
     form = CompraEntradaForm(dados_enviados)
 
@@ -145,5 +207,6 @@ def compras(request):
 
     return render(request, 'estrela_modas/compras.html', {
         'form': form,
+        'lote_form': lote_form,
         'compras_recentes': Compra.objects.prefetch_related('itens__produto')[:5],
     })

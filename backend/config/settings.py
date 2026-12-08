@@ -58,12 +58,15 @@ INSTALLED_APPS = [
     'apps.estoque.apps.EstoqueConfig',
     'apps.trocas.apps.TrocasConfig',
     'apps.relatorios.apps.RelatoriosConfig',
+    'djo',
 ]
 
 AUTH_USER_MODEL = 'usuarios.Usuario'
 TEST_RUNNER = 'config.test_runner.AppTestDiscoverRunner'
 
 MIDDLEWARE = [
+    # Wraps Djo's /openapi.json response with the maintained OpenAPI YAML.
+    'apps.core.middleware.OpenAPISpecMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
