@@ -1406,6 +1406,15 @@
             {{ form.aplicar_desconto }}
             <span>Aplicar desconto de 5%</span>
           </label>
+          {{ form.aplicar_desconto.errors }}
+
+          {% if pode_descontar_valor %}
+            <label>
+              <span class="form-label">{{ form.desconto_valor.label }}</span>
+              {{ form.desconto_valor }}
+              {{ form.desconto_valor.errors }}
+            </label>
+          {% endif %}
 
 
           <div class="resumo" data-resumo>
