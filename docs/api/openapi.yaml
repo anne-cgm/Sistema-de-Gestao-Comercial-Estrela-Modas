@@ -1,39 +1,43 @@
 openapi: 3.0.3
 info:
-  title: API Estrela Modas — Clientes, Débitos e Crédito
+  title: API Estrela Modas
   version: 1.0.0
-  description: >-
-    API interna do Sistema de Gestão Comercial Estrela Modas. Usa sessão Django
-    e autorização por permissão do usuário. Requisições de escrita também
-    exigem token CSRF no cabeçalho X-CSRFToken. Valores monetários são strings
-    decimais com duas casas. As listagens não são paginadas nesta versão.
+  description: API REST interna do Sistema de Gestão Comercial Estrela Modas, implementada com views tradicionais
+    do Django e respostas JSON. Usa sessão Django e permissões do sistema. Operações protegidas por CSRF
+    exigem o cabeçalho X-CSRFToken. Extensões x-documentation-pending sinalizam detalhes que dependem
+    de confirmação manual.
 servers:
-  - url: http://localhost:8000/api
-    description: Ambiente local
-  - url: https://{dominio}/api
-    description: Ambiente publicado — substitua pelo domínio público do grupo
-    variables:
-      dominio:
-        default: sistema.exemplo.com
-        description: Domínio HTTPS da aplicação publicada
+- url: http://127.0.0.1:8010
+  description: Ambiente local do sistema.
+- url: https://{dominio}
+  description: Ambiente publicado; substitua pelo domínio público do sistema.
+  variables:
+    dominio:
+      default: sistema.exemplo.com
+      description: Domínio HTTPS
 tags:
-  - name: Clientes
-  - name: Crédito
-  - name: Débitos
+- name: Clientes
+- name: Crédito
+- name: Débitos
+- name: Usuários
+- name: Vendas
+- name: Trocas
 paths:
-  /clientes/:
+  /api/clientes/:
     get:
-      tags: [Clientes]
+      tags:
+      - Clientes
       summary: Lista clientes
       description: Requer permissão clientes. A busca textual procura por nome ou telefone.
       security:
-        - sessionAuth: []
+      - sessionAuth: []
       parameters:
-        - name: q
-          in: query
-          required: false
-          description: Texto para buscar no nome ou telefone.
-          schema: {type: string}
+      - name: q
+        in: query
+        required: false
+        description: Texto para buscar no nome ou telefone.
+        schema:
+          type: string
       responses:
         '200':
           description: Lista de clientes; inclui saldos atuais.
@@ -41,34 +45,44 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [clientes]
+                required:
+                - clientes
                 properties:
                   clientes:
                     type: array
-                    items: {$ref: '#/components/schemas/Cliente'}
+                    items:
+                      $ref: '#/components/schemas/Cliente'
               example:
                 clientes:
-                  - id: 12
-                    nome: Maria da Silva
-                    telefone: '11999999999'
-                    saldo_devedor: '25.50'
-                    saldo_credito: '10.00'
-                    criado_em: '2026-11-30T12:00:00-03:00'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+                - id: 12
+                  nome: Maria da Silva
+                  telefone: '11999999999'
+                  saldo_devedor: '25.50'
+                  saldo_credito: '10.00'
+                  criado_em: '2026-11-30T12:00:00-03:00'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
     post:
-      tags: [Clientes]
+      tags:
+      - Clientes
       summary: Cadastra cliente
       description: Requer permissão clientes. `telefone` pode ser omitido ou enviado como string vazia.
       security:
-        - sessionAuth: []
-          csrfToken: []
+      - sessionAuth: []
+        csrfToken: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ClienteInput'}
-            example: {nome: Maria da Silva, telefone: '11999999999'}
+            schema:
+              $ref: '#/components/schemas/ClienteInput'
+            example:
+              nome: Maria da Silva
+              telefone: '11999999999'
       responses:
         '201':
           description: Cliente cadastrado.
@@ -77,7 +91,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  cliente: {$ref: '#/components/schemas/Cliente'}
+                  cliente:
+                    $ref: '#/components/schemas/Cliente'
               example:
                 cliente:
                   id: 12
@@ -86,19 +101,23 @@ paths:
                   saldo_devedor: '0.00'
                   saldo_credito: '0.00'
                   criado_em: '2026-11-30T12:00:00-03:00'
-        '400': {$ref: '#/components/responses/ValidationError'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '405': {$ref: '#/components/responses/MethodNotAllowed'}
-
-  /clientes/{pk}/:
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/clientes/{pk}/:
     parameters:
-      - $ref: '#/components/parameters/ClienteId'
+    - $ref: '#/components/parameters/ClienteId'
     get:
-      tags: [Clientes]
+      tags:
+      - Clientes
       summary: Consulta cliente
       security:
-        - sessionAuth: []
+      - sessionAuth: []
       responses:
         '200':
           description: Dados e saldos do cliente.
@@ -107,23 +126,33 @@ paths:
               schema:
                 type: object
                 properties:
-                  cliente: {$ref: '#/components/schemas/Cliente'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                  cliente:
+                    $ref: '#/components/schemas/Cliente'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
     patch:
-      tags: [Clientes]
+      tags:
+      - Clientes
       summary: Atualiza cliente
-      description: Requer permissão clientes. Envie um ou ambos os campos; os não enviados permanecem iguais.
+      description: Requer permissão clientes. Envie um ou ambos os campos; os não enviados permanecem
+        iguais.
       security:
-        - sessionAuth: []
-          csrfToken: []
+      - sessionAuth: []
+        csrfToken: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ClientePatchInput'}
-            example: {telefone: '11988887777'}
+            schema:
+              $ref: '#/components/schemas/ClientePatchInput'
+            example:
+              telefone: '11988887777'
       responses:
         '200':
           description: Cliente atualizado.
@@ -132,19 +161,27 @@ paths:
               schema:
                 type: object
                 properties:
-                  cliente: {$ref: '#/components/schemas/Cliente'}
-        '400': {$ref: '#/components/responses/ValidationError'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+                  cliente:
+                    $ref: '#/components/schemas/Cliente'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
     delete:
-      tags: [Clientes]
+      tags:
+      - Clientes
       summary: Exclui cliente
-      description: Requer permissão clientes. Só exclui cliente sem débito pendente e sem crédito disponível; históricos relacionados são preservados conforme as regras do sistema.
+      description: Requer permissão clientes. Só exclui cliente sem débito pendente e sem crédito disponível;
+        históricos relacionados são preservados conforme as regras do sistema.
       security:
-        - sessionAuth: []
-          csrfToken: []
+      - sessionAuth: []
+        csrfToken: []
       responses:
         '200':
           description: Cliente excluído.
@@ -153,63 +190,82 @@ paths:
               schema:
                 type: object
                 properties:
-                  excluido: {type: boolean, example: true}
-                  id: {type: integer, example: 12}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                  excluido:
+                    type: boolean
+                    example: true
+                  id:
+                    type: integer
+                    example: 12
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           description: Exclusão impedida por débito ou crédito disponível.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Error'}
-              example: {erro: Não é possível excluir cliente com débitos pendentes.}
-        '405': {$ref: '#/components/responses/MethodNotAllowed'}
-
-  /clientes/{pk}/credito/:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                erro: Não é possível excluir cliente com débitos pendentes.
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/clientes/{pk}/credito/:
     parameters:
-      - $ref: '#/components/parameters/ClienteId'
+    - $ref: '#/components/parameters/ClienteId'
     get:
-      tags: [Crédito]
+      tags:
+      - Crédito
       summary: Consulta saldo e movimentações de crédito
       description: Requer permissão clientes. Somente leitura; créditos são gerados pelo fluxo de trocas.
       security:
-        - sessionAuth: []
+      - sessionAuth: []
       responses:
         '200':
           description: Saldo atual e histórico de movimentações.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CreditoCliente'}
+              schema:
+                $ref: '#/components/schemas/CreditoCliente'
               example:
                 cliente_id: 12
                 saldo: '20.00'
                 movimentacoes:
-                  - id: 31
-                    tipo: gerado
-                    valor: '20.00'
-                    saldo_apos: '20.00'
-                    data: '2026-11-30T12:00:00-03:00'
-                    venda_id: null
-                    troca_id: 5
-                    pagamento_id: null
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-
-  /debitos/:
+                - id: 31
+                  tipo: gerado
+                  valor: '20.00'
+                  saldo_apos: '20.00'
+                  data: '2026-11-30T12:00:00-03:00'
+                  venda_id: null
+                  troca_id: 5
+                  pagamento_id: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/debitos/:
     get:
-      tags: [Débitos]
+      tags:
+      - Débitos
       summary: Lista débitos abertos
-      description: Requer permissão debitos. Retorna apenas vendas fiadas com saldo em aberto; não há paginação nesta versão.
+      description: Requer permissão debitos. Retorna apenas vendas fiadas com saldo em aberto; não há
+        paginação nesta versão.
       security:
-        - sessionAuth: []
+      - sessionAuth: []
       parameters:
-        - name: cliente_id
-          in: query
-          required: false
-          description: Filtra pelo identificador numérico do cliente.
-          schema: {type: integer, minimum: 1}
+      - name: cliente_id
+        in: query
+        required: false
+        description: Filtra pelo identificador numérico do cliente.
+        schema:
+          type: integer
+          minimum: 1
       responses:
         '200':
           description: Débitos em aberto e total pendente.
@@ -220,43 +276,51 @@ paths:
                 properties:
                   debitos:
                     type: array
-                    items: {$ref: '#/components/schemas/Debito'}
-                  total_pendente: {$ref: '#/components/schemas/Money'}
+                    items:
+                      $ref: '#/components/schemas/Debito'
+                  total_pendente:
+                    $ref: '#/components/schemas/Money'
               example:
                 debitos:
-                  - venda_id: 8
-                    cliente:
-                      id: 12
-                      nome: Maria da Silva
-                      telefone: '11999999999'
-                      saldo_devedor: '100.00'
-                      saldo_credito: '0.00'
-                      criado_em: '2026-11-30T12:00:00-03:00'
-                    data_venda: '2026-11-29T15:30:00-03:00'
-                    valor_original: '100.00'
-                    total_pago: '0.00'
+                - venda_id: 8
+                  cliente:
+                    id: 12
+                    nome: Maria da Silva
+                    telefone: '11999999999'
                     saldo_devedor: '100.00'
-                    situacao: aberta
-                    pagamentos: []
+                    saldo_credito: '0.00'
+                    criado_em: '2026-11-30T12:00:00-03:00'
+                  data_venda: '2026-11-29T15:30:00-03:00'
+                  valor_original: '100.00'
+                  total_pago: '0.00'
+                  saldo_devedor: '100.00'
+                  situacao: aberta
+                  pagamentos: []
                 total_pendente: '100.00'
         '400':
           description: Filtro inválido.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Error'}
-              example: {erro: cliente_id precisa ser um número inteiro.}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-
-  /debitos/{pk}/pagamentos/:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                erro: cliente_id precisa ser um número inteiro.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/debitos/{pk}/pagamentos/:
     parameters:
-      - $ref: '#/components/parameters/VendaId'
+    - $ref: '#/components/parameters/VendaId'
     get:
-      tags: [Débitos]
+      tags:
+      - Débitos
       summary: Consulta débito e pagamentos
       description: Requer permissão debitos. O identificador `{pk}` é o ID da venda fiada.
       security:
-        - sessionAuth: []
+      - sessionAuth: []
       responses:
         '200':
           description: Débito e histórico de pagamentos.
@@ -265,34 +329,43 @@ paths:
               schema:
                 type: object
                 properties:
-                  debito: {$ref: '#/components/schemas/Debito'}
+                  debito:
+                    $ref: '#/components/schemas/Debito'
                   pagamentos:
                     type: array
-                    items: {$ref: '#/components/schemas/Pagamento'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                    items:
+                      $ref: '#/components/schemas/Pagamento'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           description: A venda não é fiada.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Error'}
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
     post:
-      tags: [Débitos]
+      tags:
+      - Débitos
       summary: Registra pagamento de débito
-      description: >-
-        Requer permissão debitos. `valor` é o total pago. `valor_credito` é opcional
-        e assume 0.00 quando omitido. Se o total exceder o crédito usado, informe
-        `forma_pagamento_restante` como dinheiro, pix ou cartao. O total não pode
-        ultrapassar o saldo devedor; crédito usado não pode superar o saldo do cliente.
+      description: Requer permissão debitos. `valor` é o total pago. `valor_credito` é opcional e assume
+        0.00 quando omitido. Se o total exceder o crédito usado, informe `forma_pagamento_restante` como
+        dinheiro, pix ou cartao. O total não pode ultrapassar o saldo devedor; crédito usado não pode
+        superar o saldo do cliente.
       security:
-        - sessionAuth: []
-          csrfToken: []
+      - sessionAuth: []
+        csrfToken: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/PagamentoInput'}
+            schema:
+              $ref: '#/components/schemas/PagamentoInput'
             example:
               valor: '50.00'
               valor_credito: '20.00'
@@ -303,21 +376,22 @@ paths:
           description: Pagamento(s) registrado(s); crédito e pagamento são gravados na mesma transação.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PagamentoResult'}
+              schema:
+                $ref: '#/components/schemas/PagamentoResult'
               example:
                 pagamentos:
-                  - id: 31
-                    venda_id: 8
-                    valor: '20.00'
-                    forma_pagamento: credito_loja
-                    data_pagamento: '2026-11-30T12:00:00-03:00'
-                    observacoes: Pagamento parcial
-                  - id: 32
-                    venda_id: 8
-                    valor: '30.00'
-                    forma_pagamento: pix
-                    data_pagamento: '2026-11-30T12:00:00-03:00'
-                    observacoes: Pagamento parcial
+                - id: 31
+                  venda_id: 8
+                  valor: '20.00'
+                  forma_pagamento: credito_loja
+                  data_pagamento: '2026-11-30T12:00:00-03:00'
+                  observacoes: Pagamento parcial
+                - id: 32
+                  venda_id: 8
+                  valor: '30.00'
+                  forma_pagamento: pix
+                  data_pagamento: '2026-11-30T12:00:00-03:00'
+                  observacoes: Pagamento parcial
                 debito:
                   venda_id: 8
                   cliente:
@@ -333,29 +407,808 @@ paths:
                   saldo_devedor: '50.00'
                   situacao: parcial
                   pagamentos:
-                    - id: 31
-                      venda_id: 8
-                      valor: '20.00'
-                      forma_pagamento: credito_loja
-                      data_pagamento: '2026-11-30T12:00:00-03:00'
-                      observacoes: Pagamento parcial
-                    - id: 32
-                      venda_id: 8
-                      valor: '30.00'
-                      forma_pagamento: pix
-                      data_pagamento: '2026-11-30T12:00:00-03:00'
-                      observacoes: Pagamento parcial
-        '400': {$ref: '#/components/responses/ValidationError'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+                  - id: 31
+                    venda_id: 8
+                    valor: '20.00'
+                    forma_pagamento: credito_loja
+                    data_pagamento: '2026-11-30T12:00:00-03:00'
+                    observacoes: Pagamento parcial
+                  - id: 32
+                    venda_id: 8
+                    valor: '30.00'
+                    forma_pagamento: pix
+                    data_pagamento: '2026-11-30T12:00:00-03:00'
+                    observacoes: Pagamento parcial
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '409':
           description: Débito quitado/alterado ou crédito insuficiente após a validação inicial.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Error'}
-
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/usuarios/:
+    get:
+      tags:
+      - Usuários
+      summary: Lista usuários
+      operationId: api_usuarios
+      responses:
+        '200':
+          description: Lista de usuários.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuarios:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Usuario'
+                required:
+                - usuarios
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      description: Apenas administradores podem gerenciar usuários.
+      security:
+      - sessionAuth: []
+    post:
+      tags:
+      - Usuários
+      summary: Cadastra usuário
+      operationId: api_usuarios
+      responses:
+        '201':
+          description: Usuário criado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuario:
+                    $ref: '#/components/schemas/Usuario'
+                  mensagem:
+                    type: string
+                required:
+                - usuario
+                - mensagem
+        '400':
+          description: JSON inválido ou campos de usuário inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      description: Apenas administradores. Login e e-mail precisam ser únicos. A senha segue os validadores
+        configurados no Django.
+      security:
+      - sessionAuth: []
+        csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                login:
+                  type: string
+                  maxLength: 100
+                  pattern: ^[A-Za-z0-9._-]+$
+                nome:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                perfil:
+                  type: string
+                  enum:
+                  - administrador
+                  - funcionario
+                  default: funcionario
+                ativo:
+                  type: string
+                  enum:
+                  - sim
+                  - nao
+                  default: sim
+                novaSenha:
+                  type: string
+                  format: password
+                confirmarSenha:
+                  type: string
+                  format: password
+              required:
+              - login
+              - nome
+              - email
+              - novaSenha
+              - confirmarSenha
+  /api/auditoria/:
+    get:
+      tags:
+      - Usuários
+      summary: Consulta registros de auditoria
+      operationId: api_auditoria
+      responses:
+        '200':
+          description: Registros paginados e lista de usuários com eventos.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registros:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        data_hora:
+                          type: string
+                          format: date-time
+                        usuario:
+                          type: string
+                        login:
+                          type: string
+                        acao:
+                          type: string
+                        descricao:
+                          type: string
+                        entidade:
+                          type: string
+                        entidade_id:
+                          type: string
+                        detalhes:
+                          type: object
+                  usuarios:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        login:
+                          type: string
+                        nome:
+                          type: string
+                  total:
+                    type: integer
+                  proximo_offset:
+                    type: integer
+                  tem_mais:
+                    type: boolean
+        '400':
+          description: Offset, limite ou mês inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: limite
+        in: query
+        required: false
+        description: Limitado ao intervalo de 1 a 100.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 100
+      - name: mes
+        in: query
+        required: false
+        description: Filtro no formato AAAA-MM.
+        schema:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+      - name: usuario
+        in: query
+        required: false
+        description: Login exato do usuário.
+        schema:
+          type: string
+      description: Apenas administradores. Exclui eventos de acesso a páginas e registros com mais de
+        12 meses.
+      security:
+      - sessionAuth: []
+  /api/acesso-atual/:
+    x-documentation-pending:
+    - A view não restringe métodos HTTP com require_GET; outros métodos podem retornar a mesma resposta.
+    get:
+      tags:
+      - Usuários
+      summary: Consulta permissões da sessão atual
+      operationId: api_acesso_atual
+      responses:
+        '200':
+          description: Perfil e permissões da sessão autenticada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  perfil:
+                    type: string
+                    enum:
+                    - administrador
+                    - funcionario
+                  permissoes:
+                    type: array
+                    items:
+                      type: string
+                  acoes:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+                required:
+                - perfil
+                - permissoes
+                - acoes
+        '302':
+          description: Redireciona para login quando não há sessão.
+      description: Usado pelo frontend com GET. login_required redireciona sessões ausentes para login
+        (HTTP 302). A view não tem require_GET e o Django não rejeita explicitamente outros métodos.
+      security:
+      - sessionAuth: []
+  /api/usuarios/permissoes-funcionarios/:
+    get:
+      tags:
+      - Usuários
+      summary: Lista permissões disponíveis para funcionários
+      operationId: api_permissoes_funcionarios
+      responses:
+        '200':
+          description: Permissões e páginas disponíveis.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  permissoes:
+                    type: array
+                    items:
+                      type: string
+                  opcoes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        chave:
+                          type: string
+                        nome:
+                          type: string
+                        descricao:
+                          type: string
+                      required:
+                      - chave
+                      - nome
+                      - descricao
+                required:
+                - permissoes
+                - opcoes
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      description: Apenas administradores. Retorna permissões fixas e opções de páginas configuradas no
+        sistema.
+      security:
+      - sessionAuth: []
+  /api/recuperar-senha/solicitar/:
+    post:
+      tags:
+      - Usuários
+      summary: Solicita código de recuperação de senha
+      operationId: api_solicitar_codigo_recuperacao
+      responses:
+        '200':
+          description: Solicitação aceita com mensagem genérica.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensagem:
+                    type: string
+                required:
+                - mensagem
+        '400':
+          description: JSON inválido ou e-mail ausente/inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '403':
+          description: Token CSRF ausente ou inválido.
+      description: Público. A resposta é genérica para não revelar se o e-mail possui conta ativa. O código
+        enviado expira em 15 minutos.
+      security:
+      - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+              - email
+  /api/recuperar-senha/validar/:
+    post:
+      tags:
+      - Usuários
+      summary: Valida código de recuperação
+      operationId: api_validar_codigo_recuperacao
+      responses:
+        '200':
+          description: Código válido.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valido:
+                    type: boolean
+                required:
+                - valido
+              example:
+                valido: true
+        '400':
+          description: JSON, e-mail ou código inválido/expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Limite de tentativas excedido; aguarde 15 minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '403':
+          description: Token CSRF ausente ou inválido.
+      description: Público. Não consome o código. Limites por IP e e-mail podem retornar HTTP 429.
+      security:
+      - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                codigo:
+                  type: string
+              required:
+              - email
+              - codigo
+  /api/usuarios/{pk}/:
+    patch:
+      tags:
+      - Usuários
+      summary: Atualiza usuário
+      operationId: api_usuario_detalhe
+      responses:
+        '200':
+          description: Usuário atualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuario:
+                    $ref: '#/components/schemas/Usuario'
+                required:
+                - usuario
+        '400':
+          description: Dados inválidos ou tentativa não permitida sobre a própria conta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOperationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Usuário não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      parameters:
+      - name: pk
+        in: path
+        required: true
+        schema:
+          type: integer
+      description: Apenas administradores. Apesar de PATCH, login, nome e e-mail são campos obrigatórios;
+        senha é opcional.
+      security:
+      - sessionAuth: []
+        csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                login:
+                  type: string
+                  maxLength: 100
+                  pattern: ^[A-Za-z0-9._-]+$
+                nome:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                perfil:
+                  type: string
+                  enum:
+                  - administrador
+                  - funcionario
+                  default: funcionario
+                ativo:
+                  type: string
+                  enum:
+                  - sim
+                  - nao
+                  default: sim
+                novaSenha:
+                  type: string
+                  format: password
+                confirmarSenha:
+                  type: string
+                  format: password
+              required:
+              - login
+              - nome
+              - email
+    delete:
+      tags:
+      - Usuários
+      summary: Exclui usuário
+      operationId: api_usuario_detalhe
+      responses:
+        '200':
+          description: Usuário excluído.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  excluido:
+                    type: boolean
+                  login:
+                    type: string
+                required:
+                - excluido
+                - login
+        '400':
+          description: Não é permitido excluir a própria conta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Usuário não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      parameters:
+      - name: pk
+        in: path
+        required: true
+        schema:
+          type: integer
+      description: Apenas administradores. Não permite excluir a própria conta conectada.
+      security:
+      - sessionAuth: []
+        csrfToken: []
+    parameters:
+    - name: pk
+      in: path
+      required: true
+      description: ID numérico do usuário.
+      schema:
+        type: integer
+        minimum: 1
+  /api/recuperar-senha/:
+    post:
+      tags:
+      - Usuários
+      summary: Redefine senha com código
+      operationId: api_recuperar_senha_com_codigo
+      responses:
+        '200':
+          description: Senha redefinida.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensagem:
+                    type: string
+                required:
+                - mensagem
+        '400':
+          description: Código inválido/expirado, senhas divergentes ou senha fora das regras.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Limite de tentativas excedido; aguarde 15 minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '403':
+          description: Token CSRF ausente ou inválido.
+      description: Público. O código é de uso único e expira em 15 minutos. A senha segue os validadores
+        configurados no Django.
+      security:
+      - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                codigo:
+                  type: string
+                senha:
+                  type: string
+                  format: password
+                confirmacao:
+                  type: string
+                  format: password
+              required:
+              - email
+              - codigo
+              - senha
+              - confirmacao
+  /api/clientes/buscar/:
+    get:
+      tags:
+      - Vendas
+      summary: Busca clientes para venda
+      operationId: buscar_clientes
+      responses:
+        '200':
+          description: Clientes correspondentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultados:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        nome:
+                          type: string
+                      required:
+                      - id
+                      - nome
+                required:
+                - resultados
+        '302':
+          description: Redireciona para login sem sessão ou para mais opções sem permissão de vendas.
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: Busca parcial pelo nome.
+        schema:
+          type: string
+      description: Requer sessão autenticada e permissão vendas. Retorna até 20 resultados ordenados pelo
+        nome.
+      security:
+      - sessionAuth: []
+  /api/produtos/buscar/:
+    get:
+      tags:
+      - Vendas
+      summary: Busca produtos para venda
+      operationId: buscar_produtos
+      responses:
+        '200':
+          description: Produtos correspondentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultados:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        nome:
+                          type: string
+                        sku:
+                          type: string
+                        preco:
+                          type: number
+                        estoque:
+                          type: integer
+                      required:
+                      - id
+                      - nome
+                      - sku
+                      - preco
+                      - estoque
+                required:
+                - resultados
+        '302':
+          description: Redireciona para login sem sessão ou para mais opções sem permissão de vendas.
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: Busca parcial por nome ou SKU.
+        schema:
+          type: string
+      description: Requer sessão autenticada e permissão vendas. Retorna até 20 produtos ativos ordenados
+        pelo nome.
+      security:
+      - sessionAuth: []
+  /trocas/consultar-qr/:
+    x-documentation-pending:
+    - A view não restringe métodos HTTP com require_GET; outros métodos podem retornar a mesma resposta.
+    get:
+      tags:
+      - Trocas
+      summary: Consulta produto por código
+      operationId: consultar_peca_qr
+      responses:
+        '200':
+          description: Produto encontrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  encontrado:
+                    type: boolean
+                  produto:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nome:
+                        type: string
+                      sku:
+                        type: string
+                      categoria:
+                        type: string
+                      tamanho:
+                        type: string
+                      cor:
+                        type: string
+                      preco_venda:
+                        type: string
+                      preco_num:
+                        type: number
+                      quantidade_estoque:
+                        type: integer
+                      estoque_baixo:
+                        type: boolean
+                      imagem_url:
+                        type: string
+                required:
+                - encontrado
+                - produto
+        '400':
+          description: Código ausente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  encontrado:
+                    type: boolean
+                  erro:
+                    type: string
+                required:
+                - encontrado
+                - erro
+        '404':
+          description: Nenhum produto correspondente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  encontrado:
+                    type: boolean
+                  erro:
+                    type: string
+                required:
+                - encontrado
+                - erro
+        '302':
+          description: Redireciona para login sem sessão ou para mais opções sem permissão de trocas.
+      parameters:
+      - name: codigo
+        in: query
+        required: true
+        description: SKU, ID numérico, QR ou texto de etiqueta/URL do produto.
+        schema:
+          type: string
+      description: Usado pela tela de trocas com GET. Requer sessão autenticada e permissão trocas. A
+        view não possui require_GET e não rejeita explicitamente outros métodos.
+      security:
+      - sessionAuth: []
 components:
   securitySchemes:
     sessionAuth:
@@ -374,17 +1227,21 @@ components:
       in: path
       required: true
       description: ID numérico do cliente.
-      schema: {type: integer, minimum: 1}
+      schema:
+        type: integer
+        minimum: 1
     VendaId:
       name: pk
       in: path
       required: true
       description: ID numérico da venda fiada.
-      schema: {type: integer, minimum: 1}
+      schema:
+        type: integer
+        minimum: 1
   schemas:
     Money:
       type: string
-      pattern: '^\d{1,8}(\.\d{1,2})?$'
+      pattern: ^\d{1,8}(\.\d{1,2})?$
       example: '125.50'
       description: Valor monetário decimal; até duas casas decimais.
     ClienteInput:
@@ -398,7 +1255,8 @@ components:
           type: string
           maxLength: 24
           example: '11999999999'
-      required: [nome]
+      required:
+      - nome
     ClientePatchInput:
       type: object
       description: Informe pelo menos um dos campos para atualizar.
@@ -413,99 +1271,187 @@ components:
     Cliente:
       type: object
       properties:
-        id: {type: integer, example: 12}
-        nome: {type: string, maxLength: 160, example: Maria da Silva}
-        telefone: {type: string, maxLength: 24, example: '11999999999'}
-        saldo_devedor: {$ref: '#/components/schemas/Money'}
-        saldo_credito: {$ref: '#/components/schemas/Money'}
-        criado_em: {type: string, format: date-time}
-      required: [id, nome, telefone, saldo_devedor, saldo_credito, criado_em]
+        id:
+          type: integer
+          example: 12
+        nome:
+          type: string
+          maxLength: 160
+          example: Maria da Silva
+        telefone:
+          type: string
+          maxLength: 24
+          example: '11999999999'
+        saldo_devedor:
+          $ref: '#/components/schemas/Money'
+        saldo_credito:
+          $ref: '#/components/schemas/Money'
+        criado_em:
+          type: string
+          format: date-time
+      required:
+      - id
+      - nome
+      - telefone
+      - saldo_devedor
+      - saldo_credito
+      - criado_em
     PagamentoInput:
       type: object
       properties:
-        valor: {$ref: '#/components/schemas/Money'}
+        valor:
+          $ref: '#/components/schemas/Money'
         valor_credito:
           allOf:
-            - {$ref: '#/components/schemas/Money'}
+          - $ref: '#/components/schemas/Money'
           default: '0.00'
         forma_pagamento_restante:
           type: string
-          enum: [dinheiro, pix, cartao]
+          enum:
+          - dinheiro
+          - pix
+          - cartao
           description: Obrigatório quando `valor` for maior que `valor_credito`.
         observacoes:
           type: string
           maxLength: 240
           default: ''
-      required: [valor]
+      required:
+      - valor
     Pagamento:
       type: object
       properties:
-        id: {type: integer, example: 31}
-        venda_id: {type: integer, example: 8}
-        valor: {$ref: '#/components/schemas/Money'}
+        id:
+          type: integer
+          example: 31
+        venda_id:
+          type: integer
+          example: 8
+        valor:
+          $ref: '#/components/schemas/Money'
         forma_pagamento:
           type: string
-          enum: [dinheiro, pix, cartao, credito_loja]
-        data_pagamento: {type: string, format: date-time}
-        observacoes: {type: string}
-      required: [id, venda_id, valor, forma_pagamento, data_pagamento, observacoes]
+          enum:
+          - dinheiro
+          - pix
+          - cartao
+          - credito_loja
+        data_pagamento:
+          type: string
+          format: date-time
+        observacoes:
+          type: string
+      required:
+      - id
+      - venda_id
+      - valor
+      - forma_pagamento
+      - data_pagamento
+      - observacoes
     Debito:
       type: object
       properties:
-        venda_id: {type: integer, example: 8}
+        venda_id:
+          type: integer
+          example: 8
         cliente:
           type: object
           allOf:
-            - {$ref: '#/components/schemas/Cliente'}
+          - $ref: '#/components/schemas/Cliente'
           nullable: true
-        data_venda: {type: string, format: date-time}
-        valor_original: {$ref: '#/components/schemas/Money'}
-        total_pago: {$ref: '#/components/schemas/Money'}
-        saldo_devedor: {$ref: '#/components/schemas/Money'}
+        data_venda:
+          type: string
+          format: date-time
+        valor_original:
+          $ref: '#/components/schemas/Money'
+        total_pago:
+          $ref: '#/components/schemas/Money'
+        saldo_devedor:
+          $ref: '#/components/schemas/Money'
         situacao:
           type: string
-          enum: [aberta, parcial, quitada]
+          enum:
+          - aberta
+          - parcial
+          - quitada
         pagamentos:
           type: array
-          items: {$ref: '#/components/schemas/Pagamento'}
-      required: [venda_id, cliente, data_venda, valor_original, total_pago, saldo_devedor, situacao, pagamentos]
+          items:
+            $ref: '#/components/schemas/Pagamento'
+      required:
+      - venda_id
+      - cliente
+      - data_venda
+      - valor_original
+      - total_pago
+      - saldo_devedor
+      - situacao
+      - pagamentos
     CreditoMovimentacao:
       type: object
       properties:
-        id: {type: integer}
-        tipo: {type: string, enum: [gerado, utilizado]}
-        valor: {$ref: '#/components/schemas/Money'}
-        saldo_apos: {$ref: '#/components/schemas/Money'}
-        data: {type: string, format: date-time}
-        venda_id: {type: integer, nullable: true}
-        troca_id: {type: integer, nullable: true}
-        pagamento_id: {type: integer, nullable: true}
+        id:
+          type: integer
+        tipo:
+          type: string
+          enum:
+          - gerado
+          - utilizado
+        valor:
+          $ref: '#/components/schemas/Money'
+        saldo_apos:
+          $ref: '#/components/schemas/Money'
+        data:
+          type: string
+          format: date-time
+        venda_id:
+          type: integer
+          nullable: true
+        troca_id:
+          type: integer
+          nullable: true
+        pagamento_id:
+          type: integer
+          nullable: true
     CreditoCliente:
       type: object
       properties:
-        cliente_id: {type: integer}
-        saldo: {$ref: '#/components/schemas/Money'}
+        cliente_id:
+          type: integer
+        saldo:
+          $ref: '#/components/schemas/Money'
         movimentacoes:
           type: array
-          items: {$ref: '#/components/schemas/CreditoMovimentacao'}
-      required: [cliente_id, saldo, movimentacoes]
+          items:
+            $ref: '#/components/schemas/CreditoMovimentacao'
+      required:
+      - cliente_id
+      - saldo
+      - movimentacoes
     PagamentoResult:
       type: object
       properties:
         pagamentos:
           type: array
-          items: {$ref: '#/components/schemas/Pagamento'}
-        debito: {$ref: '#/components/schemas/Debito'}
-      required: [pagamentos, debito]
+          items:
+            $ref: '#/components/schemas/Pagamento'
+        debito:
+          $ref: '#/components/schemas/Debito'
+      required:
+      - pagamentos
+      - debito
     Error:
       type: object
       properties:
-        erro: {type: string}
-      required: [erro]
+        erro:
+          type: string
+      required:
+      - erro
     ValidationError:
       type: object
       properties:
-        erro: {type: string}
+        erro:
+          type: string
         erros:
           type: object
           additionalProperties:
@@ -513,37 +1459,103 @@ components:
             items:
               type: object
               properties:
-                message: {type: string}
-                code: {type: string}
+                message:
+                  type: string
+                code:
+                  type: string
       description: Erro geral usa `erro`; erros dos campos usam `erros`.
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        nome:
+          type: string
+          example: Ana Silva
+        login:
+          type: string
+          maxLength: 100
+          example: ana.silva
+        email:
+          type: string
+          format: email
+          example: ana@example.com
+        perfil:
+          type: string
+          enum:
+          - administrador
+          - funcionario
+        ativo:
+          type: boolean
+      required:
+      - id
+      - nome
+      - login
+      - email
+      - perfil
+      - ativo
+    UserValidationError:
+      type: object
+      properties:
+        erro:
+          type: string
+        erros:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+    UserOperationError:
+      type: object
+      properties:
+        erro:
+          type: string
+        erros:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
   responses:
     Unauthorized:
       description: Sessão ausente ou expirada.
       content:
         application/json:
-          schema: {$ref: '#/components/schemas/Error'}
-          example: {erro: É necessário entrar no sistema.}
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            erro: É necessário entrar no sistema.
     Forbidden:
       description: Usuário autenticado sem permissão para o recurso.
       content:
         application/json:
-          schema: {$ref: '#/components/schemas/Error'}
-          example: {erro: Seu perfil não tem acesso a este recurso.}
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            erro: Seu perfil não tem acesso a este recurso.
     NotFound:
       description: Recurso não encontrado.
       content:
         application/json:
-          schema: {$ref: '#/components/schemas/Error'}
-          example: {erro: Cliente não encontrado.}
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            erro: Cliente não encontrado.
     ValidationError:
       description: Corpo JSON inválido ou campos que não passaram pela validação.
       content:
         application/json:
-          schema: {$ref: '#/components/schemas/ValidationError'}
+          schema:
+            $ref: '#/components/schemas/ValidationError'
           example:
             erros:
               valor:
-                - message: O pagamento não pode ser maior que o saldo dessa dívida.
-                  code: ''
+              - message: O pagamento não pode ser maior que o saldo dessa dívida.
+                code: ''
     MethodNotAllowed:
       description: Método não permitido; consulte o cabeçalho Allow da resposta.

@@ -16,7 +16,7 @@ from apps.vendas.models import ItemVenda, Venda
 @login_required
 @exigir_permissao('dashboard')
 def dashboard(request):
-    """Monta os indicadores da tela inicial a partir dos registros do banco."""
+    # Monta os indicadores da tela inicial a partir dos registros do banco.
     hoje = timezone.localdate()
 
     # Aceita apenas os três períodos disponíveis na interface; para qualquer
@@ -205,7 +205,7 @@ def dashboard(request):
 @login_required
 @exigir_permissao('relatorios')
 def relatorios(request):
-    """Monta os totais e listas usados na página de relatórios do mês atual."""
+    # Monta os totais e listas dos relatórios do mês atual.
     hoje = timezone.localdate()
     vendas = Venda.objects.filter(data_venda__date__gte=hoje.replace(day=1))
     itens_mais_vendidos = (
