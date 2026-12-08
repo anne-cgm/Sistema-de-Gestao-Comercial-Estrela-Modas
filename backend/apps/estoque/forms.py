@@ -7,7 +7,7 @@ from apps.produtos.models import Produto
 
 
 class CompraEntradaForm(forms.Form):
-    """Valida os dados necessários para registrar uma entrada de compra."""
+    # Valida os dados necessários para registrar uma entrada de compra.
 
     # Só permitimos selecionar produtos ativos que já estejam cadastrados.
     produto = forms.ModelChoiceField(
@@ -30,7 +30,7 @@ class CompraEntradaForm(forms.Form):
     numero_nota_fiscal = forms.CharField(required=False, max_length=64, widget=forms.TextInput(attrs={'class': 'input'}))
 
     def __init__(self, *args, **kwargs):
-        """Limita o campo de produto aos itens ativos e define os rótulos da tela."""
+        # Limita o produto aos itens ativos e define os rótulos da tela.
         super().__init__(*args, **kwargs)
         self.fields['produto'].queryset = Produto.objects.filter(ativo=True).order_by('nome_produto')
         self.fields['fornecedor_nome'].label = 'Fornecedor'
@@ -39,16 +39,16 @@ class CompraEntradaForm(forms.Form):
         self.fields['preco_custo_unitario'].label = 'Preço de custo por unidade'
 
     def clean_fornecedor_nome(self):
-        """Remove espaços para que fornecedor vazio seja salvo como string vazia."""
+        # Remove espaços para salvar fornecedor vazio como string vazia.
         return self.cleaned_data.get('fornecedor_nome', '').strip()
 
     def clean_numero_nota_fiscal(self):
-        """Evita guardar apenas espaços como se houvesse uma nota fiscal."""
+        # Evita guardar apenas espaços como se houvesse uma nota fiscal.
         return self.cleaned_data.get('numero_nota_fiscal', '').strip()
 
 
 class CompraLoteForm(forms.Form):
-    """Valida os itens e os dados comuns de uma compra com vários produtos."""
+    # Valida os itens de uma compra com vários produtos.
 
     itens_compra_json = forms.CharField(widget=forms.HiddenInput())
 

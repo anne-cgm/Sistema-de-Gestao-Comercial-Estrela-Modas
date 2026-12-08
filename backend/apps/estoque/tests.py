@@ -1,4 +1,4 @@
-"""Testes do registro de compras e dos efeitos no estoque."""
+# Testes do registro de compras e dos efeitos no estoque.
 
 import json
 from decimal import Decimal
@@ -12,7 +12,7 @@ from apps.produtos.models import Produto
 
 
 class ComprasViewTests(TestCase):
-    """Confere acesso, validação e gravação do fluxo de compras."""
+    # Confere acesso, validação e gravação do fluxo de compras.
 
     def setUp(self):
         # Mantém os testes isolados usando um funcionário autenticado.
@@ -37,7 +37,7 @@ class ComprasViewTests(TestCase):
         )
 
     def dados_compra(self, **alteracoes):
-        """Monta um POST válido e permite sobrescrever um campo em cada cenário."""
+        # Monta um POST válido e permite alterar campos em cada cenário.
         dados = {
             'produto': str(self.produto.pk),
             'quantidade': '3',
@@ -48,7 +48,7 @@ class ComprasViewTests(TestCase):
         return dados
 
     def test_pagina_de_compras_exige_login(self):
-        """Usuários sem sessão são encaminhados para a página de login."""
+        # Usuários sem sessão devem ser encaminhados para o login.
         self.client.logout()
 
         resposta = self.client.get(self.url)
@@ -57,7 +57,7 @@ class ComprasViewTests(TestCase):
         self.assertIn('/login/', resposta.url)
 
     def test_get_exibe_formulario_e_compras_recentes(self):
-        """A tela carrega os produtos ativos e a lista de compras já registradas."""
+        # A tela carrega produtos ativos e compras já registradas.
         resposta = self.client.get(self.url)
 
         self.assertEqual(resposta.status_code, 200)
@@ -121,7 +121,7 @@ class ComprasViewTests(TestCase):
         self.assertEqual(self.produto.preco_custo, Decimal('12.00'))
 
     def test_registro_sem_fornecedor_atualiza_compra_item_e_estoque(self):
-        """Uma compra sem fornecedor ou nota grava todos os efeitos de estoque."""
+        # Uma compra sem fornecedor ou nota grava seus efeitos no estoque.
         resposta = self.client.post(self.url, self.dados_compra(), follow=True)
 
         self.assertEqual(resposta.status_code, 200)
@@ -149,7 +149,7 @@ class ComprasViewTests(TestCase):
         self.assertEqual(movimentacao.motivo, f'Entrada da compra #{compra.pk}')
 
     def test_registro_com_fornecedor_e_nota_persiste_dados_opcionais(self):
-        """Fornecedor e nota são salvos quando a loja informa esses dados."""
+        # Fornecedor e nota são salvos quando informados.
         self.client.post(self.url, self.dados_compra(
             fornecedor_nome='  Fornecedor do bairro  ',
             numero_nota_fiscal='  NF-123  ',
@@ -160,7 +160,7 @@ class ComprasViewTests(TestCase):
         self.assertEqual(compra.numero_nota_fiscal, 'NF-123')
 
     def test_quantidade_invalida_nao_registra_compra_nem_altera_estoque(self):
-        """Uma quantidade zero é rejeitada sem criar registros parciais."""
+        # Quantidade zero não deve criar registros nem alterar o estoque.
         resposta = self.client.post(self.url, self.dados_compra(quantidade='0'))
 
         self.assertEqual(resposta.status_code, 200)
@@ -173,7 +173,7 @@ class ComprasViewTests(TestCase):
         self.assertEqual(self.produto.preco_custo, Decimal('12.00'))
 
     def test_produto_inativo_nao_pode_ser_comprado(self):
-        """Produtos desativados não aparecem como opção válida no formulário."""
+        # Produtos desativados não são opções válidas para compra.
         self.produto.ativo = False
         self.produto.save(update_fields=['ativo'])
 
@@ -185,7 +185,7 @@ class ComprasViewTests(TestCase):
         self.assertEqual(MovimentacaoEstoque.objects.count(), 0)
 
     def test_formulario_vazio_mantem_erros_de_validacao(self):
-        """Um POST vazio continua vinculado e apresenta os campos obrigatórios."""
+        # Um POST vazio deve manter o formulário vinculado e mostrar erros.
         resposta = self.client.post(self.url, {})
 
         self.assertEqual(resposta.status_code, 200)

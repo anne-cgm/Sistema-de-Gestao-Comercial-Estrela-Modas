@@ -13,7 +13,7 @@ from .models import Compra, ItemCompra, MovimentacaoEstoque
 @login_required
 @exigir_permissao('estoque')
 def estoque(request):
-    """Controla entradas/saídas manuais, exibe alertas de nível mínimo e histórico."""
+    # Controla movimentações manuais e mostra alertas e histórico do estoque.
     if request.method == 'POST':
         produto_id = request.POST.get('produto_id')
         tipo_form = request.POST.get('tipo', '').strip().upper()
@@ -100,7 +100,7 @@ def estoque(request):
 @login_required
 @exigir_permissao('compras')
 def compras(request):
-    """Registra uma compra, cria a entrada de estoque e mostra as compras recentes."""
+    # Registra compras, atualiza o estoque e lista os registros recentes.
     lote_form = CompraLoteForm()
 
     if request.method == 'POST' and 'itens_compra_json' in request.POST:
