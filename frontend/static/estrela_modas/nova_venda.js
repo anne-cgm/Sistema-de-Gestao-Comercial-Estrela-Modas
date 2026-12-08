@@ -16,13 +16,13 @@ export function calcularTotalVenda(itensVenda, descontoAplicado = 0) {
   )
   const desconto = Math.min(
     Math.max(Number(descontoAplicado) || 0, 0),
-    100,
+    subtotal,
   )
-  return Number((subtotal - subtotal * (desconto / 100)).toFixed(2))
+  return Number((subtotal - desconto).toFixed(2))
 }
 
 function atualizarTotal() {
-  let subtotal = 0
+  const itensVenda = []
 
   document.querySelectorAll("[data-produto-venda]").forEach((seletor) => {
     const opcao = seletor.selectedOptions[0]
@@ -33,13 +33,13 @@ function atualizarTotal() {
     const quantidade = Number(
       document.querySelector(`[name="${nomeQuantidade}"]`)?.value || 0,
     )
-    subtotal += preco * quantidade
+    itensVenda.push({ precoVenda: preco, quantidade })
   })
 
   const desconto = Number(
     document.querySelector('[name="desconto_aplicado"]')?.value || 0,
   )
-  const total = Math.max(subtotal - desconto, 0)
+  const total = calcularTotalVenda(itensVenda, desconto)
   const elementoTotal = document.querySelector("[data-valor-total]")
   if (elementoTotal) elementoTotal.textContent = formatarMoeda(total)
 }

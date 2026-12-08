@@ -342,7 +342,7 @@ test('calcularTotalVenda aplica desconto corretamente', () => {
     { precoVenda: 50, quantidade: 1 },
   ]
 
-  assert.equal(calcularTotalVenda(itensVenda, 10), 225)
+  assert.equal(calcularTotalVenda(itensVenda, 10), 240)
 })
 
 test('calcularTotalVenda retorna o valor sem desconto quando ele é zero', () => {
