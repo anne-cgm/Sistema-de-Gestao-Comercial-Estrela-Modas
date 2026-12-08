@@ -21,7 +21,7 @@ from .models import ItemVenda, Venda
 DESCONTO_PERCENTUAL = Decimal('0.05')
 
 
-def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=False):
+def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=False, desconto_valor=None):
     """Grava Venda, ItemVenda, MovimentacaoEstoque e auditoria em uma única transação."""
     with transaction.atomic():
         ids_produtos = {linha['produto'].pk for linha in linhas}
@@ -44,9 +44,17 @@ def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=
                 raise ValidationError(f'Estoque insuficiente para {produto.nome_produto}.')
             subtotal += produto.preco_venda * quantidade
 
-        # Desconto de 5% só quando o checkbox estiver marcado
+        if aplicar_desconto and desconto_valor:
+            raise ValidationError('Use o desconto de 5% ou um valor em reais, não os dois.')
+
         desconto = Decimal('0.00')
-        if aplicar_desconto:
+        if desconto_valor:
+            if desconto_valor < 0:
+                raise ValidationError('O desconto não pode ser negativo.')
+            if desconto_valor > subtotal:
+                raise ValidationError('O desconto não pode ser maior que o total da venda.')
+            desconto = desconto_valor
+        elif aplicar_desconto:
             desconto = (subtotal * DESCONTO_PERCENTUAL).quantize(
                 Decimal('0.01'), rounding=ROUND_HALF_UP,
             )
@@ -76,12 +84,12 @@ def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=
                 motivo=f'Saída da venda #{venda.pk}',
             )
 
-        # Auditoria dentro da transação: se falhar, a venda inteira é desfeita
         registrar_auditoria(
             request, 'venda_criada', f'Registrou a venda #{venda.pk}.',
             entidade='venda', entidade_id=venda.pk,
             detalhes={
                 'valor_total': str(venda.valor_total),
+                'desconto': str(desconto),
                 'forma_pagamento': venda.get_forma_pagamento_display(),
                 'quantidade_itens': sum(quantidades.values()),
                 'cliente': cliente.nome_cliente if cliente else None,
@@ -94,8 +102,10 @@ def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=
 @login_required
 @exigir_permissao('vendas')
 def nova_venda(request):
+    pode_descontar_valor = request.user.is_superuser
     form = VendaForm(
         request.POST or None,
+        usuario=request.user,
         initial={'cliente': request.GET.get('cliente')},
     )
     itens_formset = ItemVendaFormSet(request.POST or None, prefix='itens')
@@ -109,13 +119,18 @@ def nova_venda(request):
             form.add_error(None, 'Adicione pelo menos um produto à venda.')
         else:
             dados = form.cleaned_data
+
+            # Regra no servidor: o valor livre só é lido para administradores.
+            desconto_valor = dados.get('desconto_valor') if pode_descontar_valor else None
+
             try:
                 registrar_venda(
                     request,
                     linhas,
                     dados['cliente'],
                     dados['forma_pagamento'],
-                    dados['aplicar_desconto'],
+                    aplicar_desconto=dados.get('aplicar_desconto', False),
+                    desconto_valor=desconto_valor,
                 )
             except ValidationError as erro:
                 form.add_error(None, erro.message)
@@ -132,6 +147,7 @@ def nova_venda(request):
         'itens_formset': itens_formset,
         'vendas_recentes': Venda.objects.select_related('cliente')[:5],
         'cliente_inicial': cliente_inicial,
+        'pode_descontar_valor': pode_descontar_valor,
     })
 
 

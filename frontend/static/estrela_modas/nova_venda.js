@@ -97,21 +97,28 @@ export default function iniciarNovaVenda() {
     // Desconto de 5% só quando o checkbox estiver marcado, igual ao servidor
   const DESCONTO_PERCENTUAL = 0.05
   const descontoCheckbox = form.querySelector('[name="aplicar_desconto"]')
+  const campoDescontoReais = form.querySelector('[name="desconto_valor"]')
 
   function atualizarResumo() {
-    const subtotal = itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0)
-    const aplicar = Boolean(descontoCheckbox?.checked)
-    const desconto = aplicar ? Math.round(subtotal * DESCONTO_PERCENTUAL * 100) / 100 : 0
-    const total = subtotal - desconto
+  const subtotal = itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0)
+  const aplicarPercentual = Boolean(descontoCheckbox?.checked)
 
-    form.querySelector("[data-subtotal]").textContent = formatarMoeda(subtotal)
-    form.querySelector("[data-desconto]").textContent = formatarMoeda(desconto)
-    form.querySelector("[data-valor-total]").textContent = formatarMoeda(total)
-    // Nenhum pagamento foi registrado ainda, então o restante é o total
-    form.querySelector("[data-restante]").textContent = formatarMoeda(total)
-
-    botaoAbrirPopup.disabled = itens.length >= LIMITE_ITENS
+  let desconto = 0
+  if (aplicarPercentual) {
+    desconto = Math.round(subtotal * DESCONTO_PERCENTUAL * 100) / 100
+  } else if (campoDescontoReais) {
+    const valorDigitado = Number(String(campoDescontoReais.value).replace(',', '.')) || 0
+    desconto = Math.min(Math.max(valorDigitado, 0), subtotal)
   }
+
+  const total = Math.max(subtotal - desconto, 0)
+  form.querySelector("[data-subtotal]").textContent = formatarMoeda(subtotal)
+  form.querySelector("[data-desconto]").textContent = formatarMoeda(desconto)
+  form.querySelector("[data-valor-total]").textContent = formatarMoeda(total)
+  // Nenhum pagamento foi registrado ainda, então o restante é o total
+  form.querySelector("[data-restante]").textContent = formatarMoeda(total)
+  botaoAbrirPopup.disabled = itens.length >= LIMITE_ITENS
+}
 
     function atualizarTudo() {
     atualizarResumo()
