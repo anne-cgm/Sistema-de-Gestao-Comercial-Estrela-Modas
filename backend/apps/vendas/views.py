@@ -13,11 +13,94 @@ from .forms import ItemVendaFormSet, VendaForm
 from .models import ItemVenda, Venda
 
 
+DESCONTO_PERCENTUAL = Decimal('0.05')
+
+
+def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=False, desconto_valor=None):
+    """Grava Venda, ItemVenda, MovimentacaoEstoque e auditoria em uma única transação."""
+    with transaction.atomic():
+        ids_produtos = {linha['produto'].pk for linha in linhas}
+        produtos = {
+            produto.pk: produto
+            for produto in Produto.objects.select_for_update()
+            .filter(pk__in=ids_produtos)
+            .order_by('pk')
+        }
+
+        quantidades = {}
+        for linha in linhas:
+            produto_id = linha['produto'].pk
+            quantidades[produto_id] = quantidades.get(produto_id, 0) + linha['quantidade']
+
+        subtotal = Decimal('0.00')
+        for produto_id, quantidade in quantidades.items():
+            produto = produtos[produto_id]
+            if produto.quantidade_estoque < quantidade:
+                raise ValidationError(f'Estoque insuficiente para {produto.nome_produto}.')
+            subtotal += produto.preco_venda * quantidade
+
+        if aplicar_desconto and desconto_valor:
+            raise ValidationError('Use o desconto de 5% ou um valor em reais, não os dois.')
+
+        desconto = Decimal('0.00')
+        if desconto_valor:
+            if desconto_valor < 0:
+                raise ValidationError('O desconto não pode ser negativo.')
+            if desconto_valor > subtotal:
+                raise ValidationError('O desconto não pode ser maior que o total da venda.')
+            desconto = desconto_valor
+        elif aplicar_desconto:
+            desconto = (subtotal * DESCONTO_PERCENTUAL).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP,
+            )
+
+        venda = Venda.objects.create(
+            funcionario=request.user,
+            cliente=cliente,
+            forma_pagamento=forma_pagamento,
+            desconto_aplicado=desconto,
+            valor_total=subtotal - desconto,
+        )
+
+        for produto_id, quantidade in quantidades.items():
+            produto = produtos[produto_id]
+            ItemVenda.objects.create(
+                venda=venda,
+                produto=produto,
+                quantidade=quantidade,
+                preco_unitario=produto.preco_venda,
+            )
+            produto.quantidade_estoque -= quantidade
+            produto.save(update_fields=['quantidade_estoque'])
+            MovimentacaoEstoque.objects.create(
+                produto=produto,
+                tipo=MovimentacaoEstoque.Tipo.SAIDA,
+                quantidade=quantidade,
+                motivo=f'Saída da venda #{venda.pk}',
+            )
+
+        registrar_auditoria(
+            request, 'venda_criada', f'Registrou a venda #{venda.pk}.',
+            entidade='venda', entidade_id=venda.pk,
+            detalhes={
+                'valor_total': str(venda.valor_total),
+                'desconto': str(desconto),
+                'forma_pagamento': venda.get_forma_pagamento_display(),
+                'quantidade_itens': sum(quantidades.values()),
+                'cliente': cliente.nome_cliente if cliente else None,
+            },
+        )
+
+    return venda
+
+
 @login_required
 @exigir_permissao('vendas')
 def nova_venda(request):
+    pode_descontar_valor = request.user.is_superuser
     form = VendaForm(
         request.POST or None,
+        usuario=request.user,
         initial={'cliente': request.GET.get('cliente')},
     )
     itens_formset = ItemVendaFormSet(request.POST or None, prefix='itens')
@@ -27,70 +110,23 @@ def nova_venda(request):
         if not linhas:
             form.add_error(None, 'Adicione pelo menos um produto à venda.')
         else:
-            ids_produtos = {linha['produto'].pk for linha in linhas}
-            with transaction.atomic():
-                produtos = {
-                    produto.pk: produto
-                    for produto in Produto.objects.select_for_update().filter(pk__in=ids_produtos).order_by('pk')
-                }
-                quantidades = {}
-                subtotal = Decimal('0.00')
-                for linha in linhas:
-                    produto = produtos[linha['produto'].pk]
-                    quantidade = linha['quantidade']
-                    quantidades[produto.pk] = quantidades.get(produto.pk, 0) + quantidade
-                    subtotal += produto.preco_venda * quantidade
+            dados = form.cleaned_data
 
-                for produto_id, total_quantidade in quantidades.items():
-                    if produtos[produto_id].quantidade_estoque < total_quantidade:
-                        for linha_form in itens_formset.forms:
-                            if linha_form.cleaned_data.get('produto') and linha_form.cleaned_data['produto'].pk == produto_id:
-                                linha_form.add_error('quantidade', 'Estoque insuficiente para a quantidade informada.')
-                        break
-                else:
-                    if dados['desconto_aplicado'] > subtotal:
-                        form.add_error('desconto_aplicado', 'O desconto não pode ser maior que o subtotal.')
-                    else:
-                        total = subtotal - dados['desconto_aplicado']
-                        cliente = dados['cliente']
-                        if not form.errors:
-                            venda = Venda.objects.create(
-                                funcionario=request.user,
-                                cliente=cliente,
-                                desconto_aplicado=dados['desconto_aplicado'],
-                                valor_total=total,
-                                forma_pagamento=dados['forma_pagamento'],
-                            )
-                            for linha in linhas:
-                                produto = produtos[linha['produto'].pk]
-                                quantidade = linha['quantidade']
-                                ItemVenda.objects.create(
-                                    venda=venda,
-                                    produto=produto,
-                                    quantidade=quantidade,
-                                    preco_unitario=produto.preco_venda,
-                                )
-                            for produto_id, quantidade in quantidades.items():
-                                produto = produtos[produto_id]
-                                produto.quantidade_estoque -= quantidade
-                                produto.save(update_fields=['quantidade_estoque'])
-                                MovimentacaoEstoque.objects.create(
-                                    produto=produto,
-                                    tipo=MovimentacaoEstoque.Tipo.SAIDA,
-                                    quantidade=quantidade,
-                                    motivo=f'Saída da venda #{venda.pk}',
-                                )
-                            registrar_auditoria(
-                                request, 'venda_criada', f'Registrou a venda #{venda.pk}.',
-                                entidade='venda', entidade_id=venda.pk,
-                                detalhes={
-                                    'valor_total': str(venda.valor_total),
-                                    'forma_pagamento': venda.get_forma_pagamento_display(),
-                                    'quantidade_itens': sum(quantidades.values()),
-                                    'cliente': cliente.nome_cliente if cliente else None,
-                                },
-                            )
-            if not form.errors and not any(item.errors for item in itens_formset.forms):
+            # Regra no servidor: o valor livre só é lido para administradores.
+            desconto_valor = dados.get('desconto_valor') if pode_descontar_valor else None
+
+            try:
+                registrar_venda(
+                    request,
+                    linhas,
+                    dados['cliente'],
+                    dados['forma_pagamento'],
+                    aplicar_desconto=dados.get('aplicar_desconto', False),
+                    desconto_valor=desconto_valor,
+                )
+            except ValidationError as erro:
+                form.add_error(None, erro.message)
+            else:
                 messages.success(request, 'Venda registrada e estoque atualizado.')
                 return redirect('nova_venda')
 
@@ -98,4 +134,20 @@ def nova_venda(request):
         'form': form,
         'itens_formset': itens_formset,
         'vendas_recentes': Venda.objects.select_related('cliente')[:5],
+        'cliente_inicial': cliente_inicial,
+        'pode_descontar_valor': pode_descontar_valor,
+    })
+
+
+@login_required
+@exigir_permissao('vendas')
+@require_GET
+def buscar_clientes(request):
+    termo = request.GET.get('q', '').strip()
+    clientes = Cliente.objects.all()
+    if termo:
+        clientes = clientes.filter(nome_cliente__icontains=termo)
+    clientes = clientes.order_by('nome_cliente')[:20]
+    return JsonResponse({
+        'resultados': [{'id': cliente.pk, 'nome': cliente.nome_cliente} for cliente in clientes],
     })

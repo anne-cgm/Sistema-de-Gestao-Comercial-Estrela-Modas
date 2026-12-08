@@ -1228,6 +1228,15 @@
             {{ form.cliente }}
             {{ form.cliente.errors }}
           </label>
+          {{ form.aplicar_desconto.errors }}
+
+          {% if pode_descontar_valor %}
+            <label>
+              <span class="form-label">{{ form.desconto_valor.label }}</span>
+              {{ form.desconto_valor }}
+              {{ form.desconto_valor.errors }}
+            </label>
+          {% endif %}
 
           {{ itens_formset.management_form }}
           <p class="count">Escolha os produtos cadastrados no estoque</p>
