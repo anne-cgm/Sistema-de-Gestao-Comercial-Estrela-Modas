@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -18,7 +18,10 @@ from .forms import ItemVendaFormSet, VendaForm
 from .models import ItemVenda, Venda
 
 
-def registrar_venda(request, linhas, cliente, forma_pagamento, desconto_aplicado=Decimal('0.00')):
+DESCONTO_PERCENTUAL = Decimal('0.05')
+
+
+def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=False):
     """Grava Venda, ItemVenda, MovimentacaoEstoque e auditoria em uma única transação."""
     with transaction.atomic():
         ids_produtos = {linha['produto'].pk for linha in linhas}
@@ -41,9 +44,12 @@ def registrar_venda(request, linhas, cliente, forma_pagamento, desconto_aplicado
                 raise ValidationError(f'Estoque insuficiente para {produto.nome_produto}.')
             subtotal += produto.preco_venda * quantidade
 
-        desconto = Decimal(str(desconto_aplicado or 0))
-        if desconto < 0 or desconto > subtotal:
-            raise ValidationError('O desconto deve estar entre R$ 0,00 e o subtotal da venda.')
+        # Desconto de 5% só quando o checkbox estiver marcado
+        desconto = Decimal('0.00')
+        if aplicar_desconto:
+            desconto = (subtotal * DESCONTO_PERCENTUAL).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP,
+            )
 
         venda = Venda.objects.create(
             funcionario=request.user,
@@ -109,7 +115,7 @@ def nova_venda(request):
                     linhas,
                     dados['cliente'],
                     dados['forma_pagamento'],
-                    dados['desconto_aplicado'],
+                    dados['aplicar_desconto'],
                 )
             except ValidationError as erro:
                 form.add_error(None, erro.message)

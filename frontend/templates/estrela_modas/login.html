@@ -1213,6 +1213,7 @@
             </div>
           {% endfor %}
 
+          <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- Django CSRF token is present immediately inside this POST form. -->
           <form class="content stack login-form" method="post" data-login-form>
           {% csrf_token %}
           {% if erro_login %}<p class="form-error" role="alert">{{ erro_login }}</p>{% endif %}

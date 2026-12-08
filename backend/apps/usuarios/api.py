@@ -260,6 +260,8 @@ def api_usuario_detalhe(request, pk):
     usuario.is_superuser = validacao['perfil'] == 'administrador'
     usuario.is_staff = usuario.is_superuser
     if validacao['senha']:
+        # Revalida antes de persistir para tornar explícita a proteção nesta operação.
+        validate_password(validacao['senha'], usuario)
         usuario.set_password(validacao['senha'])
     usuario.save()
     _registrar_auditoria_api_seguro(

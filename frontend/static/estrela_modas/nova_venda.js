@@ -94,16 +94,15 @@ export default function iniciarNovaVenda() {
     vazioEl.hidden = itens.length > 0
   }
 
-  const campoDesconto = form.querySelector('[name="desconto_aplicado"]')
+    // Desconto de 5% só quando o checkbox estiver marcado, igual ao servidor
+  const DESCONTO_PERCENTUAL = 0.05
+  const descontoCheckbox = form.querySelector('[name="aplicar_desconto"]')
 
   function atualizarResumo() {
     const subtotal = itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0)
-    const descontoSolicitado = Number(campoDesconto?.value || 0)
-    const total = calcularTotalVenda(
-      itens.map(item => ({ precoVenda: item.preco, quantidade: item.quantidade })),
-      descontoSolicitado,
-    )
-    const desconto = Number((subtotal - total).toFixed(2))
+    const aplicar = Boolean(descontoCheckbox?.checked)
+    const desconto = aplicar ? Math.round(subtotal * DESCONTO_PERCENTUAL * 100) / 100 : 0
+    const total = subtotal - desconto
 
     form.querySelector("[data-subtotal]").textContent = formatarMoeda(subtotal)
     form.querySelector("[data-desconto]").textContent = formatarMoeda(desconto)
@@ -114,7 +113,7 @@ export default function iniciarNovaVenda() {
     botaoAbrirPopup.disabled = itens.length >= LIMITE_ITENS
   }
 
-  function atualizarTudo() {
+    function atualizarTudo() {
     atualizarResumo()
     renderizarLista()
     sincronizarFormulario()

@@ -578,14 +578,16 @@ node tests/build.js
 | --- | --- | --- |
 | Backend | Django Test Runner / unittest | Testes das funcionalidades, regras de negócio e validações implementadas no backend. |
 | Frontend | Scripts de teste em JavaScript | Verificações relacionadas aos scripts e funcionalidades do frontend. |
-| Automação/CI | GitHub Actions (`ci.yml`) | Instala dependências JavaScript, executa os testes e verifica os arquivos obrigatórios. |
+| Automação/CI | GitHub Actions (`ci.yml`) | Instala dependências Python e Node.js, verifica e testa o Django, executa os testes do frontend e constrói a imagem Docker. |
 | Manuais | Verificação local | Funcionamento da aplicação, navegação entre páginas e interação com as funcionalidades do sistema. |
 
 ### Integração e deploy contínuos
 
-O workflow `ci.yml` é executado em pushes e pull requests. Quando uma execução do CI termina com sucesso na branch `main`, o workflow `cd.yml` constrói a imagem Docker e publica as tags `latest` e `sha-<commit>` no GitHub Container Registry (GHCR). Em seguida, o job de homologação usa um runner Windows auto-hospedado para baixar a imagem, atualizar os serviços com Docker Compose e verificar a aplicação.
+O workflow `ci.yml` é executado em pushes e pull requests. Ele verifica a configuração do Django, executa os testes do backend com SQLite em memória, roda os testes e a verificação de arquivos do frontend e constrói a imagem Docker. Quando o CI termina com sucesso na branch `main`, o workflow `cd.yml` publica a imagem no GitHub Container Registry (GHCR). Em seguida, o job de homologação aplica as migrações, atualiza o serviço com Docker Compose e verifica a resposta HTTP da tela de login.
 
-O job de deploy exige os segredos `SECRET_KEY` e `DATABASE_URL` configurados no repositório. A visibilidade pública da imagem é configurada nas opções do pacote no GitHub.
+O runner Windows auto-hospedado do CD deve estar na versão `2.327.1` ou posterior para suportar as actions atuais baseadas em Node.js 24.
+
+O job de deploy exige os segredos `SECRET_KEY` e `DATABASE_URL` configurados no repositório. A variável `ALLOWED_HOSTS` pode ser definida nas variáveis do repositório quando o ambiente de homologação usa um domínio próprio; sem ela, o workflow permite `localhost` e `127.0.0.1`. A visibilidade pública da imagem é configurada nas opções do pacote no GitHub.
 
 **Cobertura atual:** A cobertura de testes está em desenvolvimento e pode ser ampliada conforme novas funcionalidades e testes forem implementados.
 
