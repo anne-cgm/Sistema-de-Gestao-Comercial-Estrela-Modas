@@ -6,6 +6,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nova Venda | Estrela Modas</title>
     <style>
+      .feedback-message { display:flex; align-items:flex-start; gap:13px; margin:0 0 14px; padding:15px 16px; border:1px solid #d7e5d2; border-radius:12px; background:linear-gradient(120deg,#f2f7ee,#fffdf8); box-shadow:0 5px 16px rgb(55 83 49 / 6%); }
+      .feedback-message__icon { display:grid; width:38px; height:38px; flex:0 0 auto; place-items:center; border-radius:50%; background:#e2efdc; color:#426b45; font-size:18px; font-weight:700; }
+      .feedback-message__body { min-width:0; }
+      .feedback-message strong { color:#35583a; font-size:13px; }
+      .feedback-message p { margin:3px 0 0; color:#5e6e5b; font-size:12px; line-height:1.55; }
+      .feedback-message--error { border-color:#ebc9c4; background:#fff3f0; }
+      .feedback-message--error .feedback-message__icon { background:#f8e2dd; color:#8c2832; }
+      .feedback-message--error strong { color:#7c2029; }
+      .feedback-message--error p { color:#765b59; }
+      .feedback-message--warning { border-color:#ead9b6; background:#fff9ec; }
+      .feedback-message--warning .feedback-message__icon { background:#f8edcf; color:#866323; }
+    </style>
+    <style>
       @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
       :root {
@@ -398,10 +411,10 @@
         font-weight: 700;
       }
 
-      .payment[aria-pressed="true"] {
-      border-color: #8b2632;
-      background: #8b2632;
-      color: #fff;
+      .payment.is-active {
+        border-color: var(--pink);
+        background: var(--pink);
+        color: #fff;
       }
 
       .menu-item {
@@ -1144,209 +1157,43 @@
         .phone.menu-fechado { grid-template-columns: minmax(0, 1fr); }
         .phone.menu-fechado:has(.nav) .screen { grid-column: 1; }
       }
+      .sale-credit {
+        display: grid;
+        gap: 12px;
+        border-left: 3px solid var(--gold);
+        padding: 16px;
+      }
+      .sale-credit-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .sale-credit-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 10px;
+      }
+      .sale-credit-grid .button {
+        width: auto;
+      }
+      .sale-breakdown {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+      @media (max-width: 480px) {
+        .sale-credit-grid {
+          grid-template-columns: 1fr;
+        }
+        .sale-credit-grid .button {
+          width: 100%;
+        }
+      }
           a, a:hover, a:focus, a:active { text-decoration: none; }
-
-      .resumo {
-  display: grid;
-  gap: 12px;
-  padding: 4px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.resumo-linha {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-  color: var(--muted);
-}
-.resumo-linha strong {
-  color: var(--wine);
-  font-weight: 600;
-}
-.resumo-desconto {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-.resumo-total strong {
-  font-size: 20px;
-  font-weight: 700;
-}
-.resumo-restante {
-  color: var(--text);
-  font-weight: 700;
-}
-.resumo-restante strong {
-  color: var(--wine);
-  font-weight: 700;
-  font-size: 20px;
-}
-
-.lista-itens {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lista-itens .item {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  row-gap: 4px;
-  align-items: start;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-}
-
-.lista-itens .item-info {
-  display: contents;
-}
-
-.lista-itens .item-info strong {
-  grid-column: 1;
-  grid-row: 1;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.lista-itens .item-info span {
-  grid-column: 1;
-  grid-row: 2;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.lista-itens .item-valor {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: end;
-  color: var(--wine);
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.lista-itens .item-remover {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--pink);
-  font-size: 16px;
-  line-height: 1;
-}
-
-.cliente-combo { position: relative; }
-.cliente-lista {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  max-height: 240px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 10px 30px rgb(88 13 24 / 12%);
-}
-.cliente-lista[hidden],
-.cliente-opcao[hidden] { display: none; }
-.cliente-opcao {
-  padding: 12px 16px;
-  color: var(--text);
-  font-size: 14px;
-  cursor: pointer;
-}
-.cliente-opcao:hover,
-.cliente-opcao.is-ativa { background: var(--light-pink); color: var(--wine); }
-.cliente-opcao[aria-selected="true"] { color: var(--wine); font-weight: 600; }
-
-.popup-produto { width: min(440px, calc(100% - 32px)); }
-.popup-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.popup-topo h2 { margin: 0; }
-.popup-fechar {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--wine);
-  font-size: 18px;
-  line-height: 1;
-}
-.produto-lista {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  max-height: 260px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-}
-.produto-opcao {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-}
-.produto-opcao:last-child { border-bottom: 0; }
-.produto-opcao:hover { background: var(--light-pink); }
-.produto-opcao strong { font-size: 14px; color: var(--text); }
-.produto-opcao span,
-.produto-vazio { font-size: 12px; color: var(--muted); }
-.popup-produto .form-error { margin: 10px 0 0; }
-.produto-escolhido {
-  display: grid;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: #fcf9f3;
-}
-.produto-escolhido strong { display: block; color: var(--wine); }
-.produto-escolhido span { font-size: 12px; color: var(--muted); }
-.produto-escolhido .button { margin-top: 0; }
-
-.desconto-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--text);
-  cursor: pointer;
-}
-.desconto-toggle input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--pink);
-}
     </style>
   </head>
   <body>
@@ -1367,10 +1214,8 @@
           </div>
           <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
         </header>
-
         <form class="content stack" method="post" data-form-venda>
           {% csrf_token %}
-
           {% for message in messages %}
             <div class="feedback-message feedback-message--{{ message.tags|default:'info' }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" aria-live="polite">
               <span class="feedback-message__icon" aria-hidden="true">{% if message.tags == 'error' %}×{% elif message.tags == 'warning' %}!{% else %}✓{% endif %}</span>
@@ -1378,76 +1223,76 @@
             </div>
           {% endfor %}
 
-          <div class="campo-cliente" data-cliente data-url="{% url 'api_buscar_clientes' %}">
-            <span class="form-label">Cliente (opcional)</span>
-            <div class="cliente-combo">
-              <input type="text" class="input" placeholder="Pesquisar ou escolher cliente" autocomplete="off"
-                data-cliente-busca role="combobox" aria-expanded="false" aria-controls="lista-clientes"
-                value="{{ cliente_inicial.nome_cliente|default:'' }}">
-              <ul class="cliente-lista" id="lista-clientes" role="listbox" hidden data-cliente-lista></ul>
-            </div>
-            <input type="hidden" name="cliente" value="{{ cliente_inicial.pk|default:'' }}" data-cliente-id>
-              {{ form.cliente.errors }}
-            </div>
-
-
-          <button type="button" class="button" data-abrir-popup>+ Adicionar produto</button>
-
-          <section class="card" style="padding: 16px;">
-            <span class="form-label">Itens da venda</span>
-            <ul class="lista-itens" data-lista-itens></ul>
-            <p class="count" data-vazio>Nenhum produto adicionado.</p>
-            {{ itens_formset.non_form_errors }}
-          </section>
-
-          <div data-hidden>{{ itens_formset.management_form }}</div>
-
-          <label class="desconto-toggle">
-            {{ form.aplicar_desconto }}
-            <span>Aplicar desconto de 5%</span>
+          <label>
+            <span class="form-label">{{ form.cliente.label }}</span>
+            {{ form.cliente }}
+            {{ form.cliente.errors }}
           </label>
 
+          {{ itens_formset.management_form }}
+          <p class="count">Escolha os produtos cadastrados no estoque</p>
 
-          <div class="resumo" data-resumo>
-            <div class="resumo-linha" hidden>
-              <span>Subtotal</span>
-              <strong data-subtotal>R$ 0,00</strong>
+          {% for item_form in itens_formset.forms %}
+            <div class="grid-2">
+              <label>
+                <span class="form-label">Produto</span>
+                <select class="select" name="{{ item_form.produto.html_name }}" data-produto-venda>
+                  <option value="">Selecione um produto</option>
+                  {% for produto in item_form.fields.produto.queryset %}
+                    <option
+                      value="{{ produto.pk }}"
+                      data-preco-venda="{{ produto.preco_venda }}"
+                      data-estoque="{{ produto.quantidade_estoque }}"
+                      {% if item_form.produto.value == produto.pk|stringformat:'s' %}selected{% endif %}
+                    >{{ produto.nome_produto }} · {{ produto.sku }} ({{ produto.quantidade_estoque }} em estoque)</option>
+                  {% endfor %}
+                </select>
+                {{ item_form.produto.errors }}
+              </label>
+              <label>
+                <span class="form-label">Quantidade</span>
+                {{ item_form.quantidade }}
+                {{ item_form.quantidade.errors }}
+              </label>
             </div>
-            <div class="resumo-linha resumo-desconto">
-              <span>Desconto (5%)</span>
-              <strong data-desconto>R$ 0,00</strong>
-            </div>
-            <div class="resumo-linha resumo-total">
-              <span>Total da venda</span>
-              <strong data-valor-total>R$ 0,00</strong>
-            </div>
-            <div class="resumo-linha resumo-restante">
-              <span>Restante a pagar</span>
-              <strong data-restante>R$ 0,00</strong>
-            </div>
-            <div>
-              <span class="form-label">Pagamento</span>
-            <div class="payment-grid">
-              <button type="button" class="payment" data-forma="pix" aria-pressed="true">Pix</button>
-              <button type="button" class="payment" data-forma="cartao" aria-pressed="false">Cartão</button>
-              <button type="button" class="payment" data-forma="dinheiro" aria-pressed="false">Dinheiro</button>
-              <button type="button" class="payment" data-forma="fiado" aria-pressed="false">Fiado</button>
-            </div>
-              <input type="hidden" name="forma_pagamento" value="pix" data-forma-input>
-              {{ form.forma_pagamento.errors }}
-            </div>
-          </div>
+          {% endfor %}
+          {{ itens_formset.non_form_errors }}
 
+          <label>
+            <span class="form-label">{{ form.desconto_aplicado.label }}</span>
+            {{ form.desconto_aplicado }}
+            {{ form.desconto_aplicado.errors }}
+          </label>
+          <label>
+            <span class="form-label">{{ form.forma_pagamento.label }}</span>
+            {{ form.forma_pagamento }}
+            {{ form.forma_pagamento.errors }}
+          </label>
           {{ form.non_field_errors }}
 
+          <div class="total">
+            <span class="muted">Total da venda</span>
+            <strong data-valor-total>R$ 0,00</strong>
+          </div>
           <button class="button" type="submit" data-finish-sale>Finalizar venda</button>
+
+          <h2 class="section-title">Vendas recentes</h2>
+          {% for venda in vendas_recentes %}
+            <article class="card row">
+              <div class="row-main">
+                <p class="row-title">Venda #{{ venda.pk }} · {{ venda.get_forma_pagamento_display }}</p>
+                <p class="row-sub">{{ venda.data_venda|date:'d/m/Y H:i' }}{% if venda.cliente %} · {{ venda.cliente.nome_cliente }}{% endif %}</p>
+              </div>
+              <strong>R$ {{ venda.valor_total|floatformat:2 }}</strong>
+            </article>
+          {% empty %}
+            <p class="card">Nenhuma venda registrada ainda.</p>
+          {% endfor %}
         </form>
       </section>
-
       <button class="menu-backdrop" type="button" data-fundo-menu aria-label="Fechar menu" tabindex="-1" hidden></button>
       <nav class="nav" id="menu-principal" data-menu aria-label="Navegação principal">
         <div class="nav-top"><span>Menu principal</span><button class="menu-close" type="button" data-fechar-menu aria-label="Fechar menu">Fechar ×</button></div>
-       <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
         <a class="nav-link" href="{% url 'dashboard' %}" data-tab="inicio"><span class="nav-icon">⌂</span>Dashboard</a>
         <a class="nav-link" href="{% url 'produtos' %}" data-tab="produtos"><span class="nav-icon">▦</span>Produtos</a>
         <a class="nav-link" href="{% url 'nova_venda' %}" data-tab="venda"><span class="nav-icon">＋</span>Venda</a>
@@ -1456,34 +1301,10 @@
         <a class="nav-link" href="{% url 'mais_opcoes' %}" data-tab="mais"><span class="nav-icon">☰</span>Mais</a>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
-          <button class="nav-link nav-exit" type="submit" data-sair style="width:100%;border-right:0;border-bottom:0;border-left:0;background:transparent;text-align:left;">Sair da sessão</button>
+          <button class="nav-link nav-exit" type="submit" style="width:100%;border-right:0;border-bottom:0;border-left:0;background:transparent;text-align:left;">Sair da sessão</button>
         </form>
       </nav>
     </main>
-    <dialog class="recovery-dialog popup-produto" data-popup-produto data-url="{% url 'api_buscar_produtos' %}">
-  <div class="popup-topo">
-    <h2>Adicionar produto</h2>
-    <button type="button" class="popup-fechar" data-fechar-popup aria-label="Fechar">×</button>
-  </div>
-
-  <input type="search" class="input" placeholder="Buscar por nome ou código" autocomplete="off" data-produto-busca>
-
-  <ul class="produto-lista" data-produto-lista hidden></ul>
-
-  <p class="form-error" data-produto-erro hidden></p>
-
-  <div class="produto-escolhido" data-produto-escolhido hidden>
-    <div>
-      <strong data-produto-nome></strong>
-      <span data-produto-info></span>
-    </div>
-    <label>
-      <span class="form-label">Quantidade</span>
-      <input type="number" class="input" min="1" step="1" value="1" data-produto-quantidade>
-    </label>
-    <button type="button" class="button" data-confirmar-produto>Adicionar à venda</button>
-  </div>
-</dialog>
     <script type="module" src="{% static 'estrela_modas/nova_venda.js' %}"></script>
   </body>
 </html>

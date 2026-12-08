@@ -1169,6 +1169,86 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
       }
+      .permission-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+        gap: 7px;
+      }
+      .permission-feedback {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: #fbf6ec;
+        padding: 8px 11px;
+        color: var(--wine);
+        font-size: 11px;
+      }
+      .permission-feedback[data-tipo="erro"] {
+        border-color: #ebc9c4;
+        background: #fff3f0;
+        color: #7c2029;
+      }
+      .permission-option {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 38px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: #fff;
+        padding: 6px 9px;
+        color: var(--text);
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .permission-option input {
+        width: 15px;
+        height: 15px;
+        flex: 0 0 auto;
+        accent-color: var(--wine);
+      }
+      .employee-permissions {
+        margin-top: 18px;
+        overflow: hidden;
+      }
+      .employee-permissions-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px;
+        cursor: pointer;
+        list-style: none;
+      }
+      .employee-permissions-head::-webkit-details-marker { display: none; }
+      .employee-permissions-head .summary-title { margin-bottom: 4px; }
+      .employee-permissions-toggle {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--wine);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .employee-permissions-toggle::after {
+        content: "›";
+        font-size: 20px;
+        transition: transform 150ms ease;
+      }
+      .employee-permissions[open] .employee-permissions-toggle::after {
+        transform: rotate(90deg);
+      }
+      .employee-permissions-body {
+        display: grid;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        padding: 12px 16px 16px;
+      }
+      .employee-permissions-actions {
+        display: flex;
+        justify-content: flex-end;
+      }
+      .employee-permissions-actions .button { width: auto; }
       .password-note {
         margin: -6px 0 0;
         color: var(--muted);
@@ -1399,6 +1479,10 @@
         .user-form-grid {
           grid-template-columns: 1fr;
         }
+        .permission-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .employee-permissions-actions .button { width: 100%; }
         .users-toolbar {
           align-items: stretch;
           flex-direction: column;
@@ -1494,7 +1578,7 @@
                   <option value="funcionario">Funcionário</option>
                   <option value="administrador">Administrador</option>
                 </select>
-                <span class="password-note">Administradores têm acesso completo. Os acessos de funcionários são definidos pelo sistema.</span>
+                <span class="password-note">Administradores têm acesso completo. Funcionários usam a configuração geral acima.</span>
               </label>
               <label>
                 <span class="form-label">Status</span>

@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import {
-  adicionarItemAoLoteCompra,
-  calcularNovoEstoque,
-  calcularValorCompra,
-  resumirLoteCompras,
-} from '../frontend/static/estrela_modas/compras.js'
+import { calcularNovoEstoque, calcularValorCompra } from '../frontend/static/estrela_modas/compras.js'
 import { produtoComEstoqueBaixo } from '../frontend/static/estrela_modas/estoque.js'
 import iniciarLogin, { validarLogin } from '../frontend/static/estrela_modas/login.js'
 import iniciarAlternanciaSenha from '../frontend/static/estrela_modas/password-toggle.js'
@@ -376,42 +371,6 @@ test('calcularValorCompra multiplica custo e quantidade recebida', () => {
 test('calcularNovoEstoque soma a quantidade recebida ao estoque atual', () => {
   assert.equal(calcularNovoEstoque(12, 8), 20)
   assert.equal(calcularNovoEstoque(0, 5), 5)
-})
-
-test('adicionarItemAoLoteCompra soma quantidades do mesmo produto e custo', () => {
-  const lote = [{ produtoId: '10', nomeProduto: 'Blusa', quantidadeRecebida: 2, precoCusto: 15.5 }]
-
-  assert.deepEqual(
-    adicionarItemAoLoteCompra(lote, {
-      produtoId: '10', nomeProduto: 'Blusa', quantidadeRecebida: 3, precoCusto: 15.5,
-    }),
-    [{ produtoId: '10', nomeProduto: 'Blusa', quantidadeRecebida: 5, precoCusto: 15.5 }],
-  )
-})
-
-test('adicionarItemAoLoteCompra mantém linhas separadas quando o custo muda', () => {
-  const lote = [{ produtoId: '10', nomeProduto: 'Blusa', quantidadeRecebida: 2, precoCusto: 15.5 }]
-
-  assert.deepEqual(
-    adicionarItemAoLoteCompra(lote, {
-      produtoId: '10', nomeProduto: 'Blusa', quantidadeRecebida: 1, precoCusto: 16,
-    }),
-    [
-      { produtoId: '10', nomeProduto: 'Blusa', quantidadeRecebida: 2, precoCusto: 15.5 },
-      { produtoId: '10', nomeProduto: 'Blusa', quantidadeRecebida: 1, precoCusto: 16 },
-    ],
-  )
-})
-
-test('resumirLoteCompras calcula itens, unidades e custo total', () => {
-  assert.deepEqual(resumirLoteCompras([
-    { produtoId: '10', quantidadeRecebida: 2, precoCusto: 15.5 },
-    { produtoId: '11', quantidadeRecebida: 3, precoCusto: 10 },
-  ]), {
-    totalItens: 2,
-    totalUnidades: 5,
-    valorTotal: 61,
-  })
 })
 
 test('buscarProduto ignora diferenças entre maiúsculas e minúsculas', () => {

@@ -1,4 +1,4 @@
-# Testes das consultas e dos indicadores exibidos no dashboard.
+"""Testes das consultas e dos indicadores exibidos no dashboard."""
 
 from datetime import datetime, time, timedelta
 from decimal import Decimal
@@ -15,7 +15,7 @@ from apps.vendas.models import ItemVenda, Venda
 
 
 class DashboardViewTests(TestCase):
-    # Exercita os períodos e os dados agregados do banco.
+    """Exercita os períodos e os dados que a view agrega do banco."""
 
     def setUp(self):
         # Cada teste usa uma conta autenticada sem privilégios administrativos.
@@ -39,7 +39,7 @@ class DashboardViewTests(TestCase):
         )
 
     def criar_venda(self, dia, hora, valor, forma_pagamento, cliente=None):
-        # Cria uma venda com data e horário definidos para testar os filtros.
+        """Cria uma venda e ajusta o horário para testar filtros por data/hora."""
         venda = Venda.objects.create(
             cliente=cliente,
             valor_total=Decimal(valor),
@@ -51,7 +51,7 @@ class DashboardViewTests(TestCase):
         return venda
 
     def adicionar_item(self, venda, quantidade=1):
-        # Registra o item para os cálculos de lucro e ranking.
+        """Registra o item vendido para os cálculos de lucro e ranking."""
         return ItemVenda.objects.create(
             venda=venda,
             produto=self.produto,
@@ -60,7 +60,7 @@ class DashboardViewTests(TestCase):
         )
 
     def test_pagina_exige_autenticacao(self):
-        # Usuários sem sessão devem ser encaminhados para o login.
+        """Usuários sem sessão são encaminhados para o login."""
         self.client.logout()
 
         resposta = self.client.get(self.url)
@@ -69,7 +69,7 @@ class DashboardViewTests(TestCase):
         self.assertIn('/login/', resposta.url)
 
     def test_filtro_hoje_calcula_indicadores_horarios_e_despesas(self):
-        # O filtro de hoje inclui registros do dia e faixas de 09h a 19h.
+        """O filtro de hoje inclui só vendas/despesas de hoje e mostra 09–19h."""
         venda_manha = self.criar_venda(
             self.hoje,
             9,
@@ -124,7 +124,7 @@ class DashboardViewTests(TestCase):
         )
 
     def test_filtro_sete_dias_inclui_inicio_e_exclui_dia_anterior(self):
-        # O intervalo semanal contém hoje e os seis dias anteriores.
+        """O intervalo semanal contém hoje e os seis dias anteriores."""
         venda_inicio = self.criar_venda(
             self.hoje - timedelta(days=6),
             10,
@@ -146,7 +146,7 @@ class DashboardViewTests(TestCase):
         self.assertEqual(len(resposta.context['vendas_por_intervalo']), 7)
 
     def test_filtro_mes_agrupa_vendas_e_produtos_no_mes_atual(self):
-        # O mês atual considera apenas as vendas e os itens desse mês.
+        """O mês atual considera só as vendas e os itens do mês selecionado."""
         venda_mes = self.criar_venda(
             self.hoje.replace(day=1),
             11,
@@ -171,7 +171,7 @@ class DashboardViewTests(TestCase):
         self.assertTrue(resposta.context['vendas_por_intervalo'])
 
     def test_resumo_de_pagamento_e_debitos_fiados_vem_do_banco(self):
-        # Agrupa pagamentos por forma e calcula saldos fiados em aberto.
+        """Agrupa pagamentos por forma e calcula saldos fiados em aberto."""
         cliente_a = Cliente.objects.create(nome_cliente='Cliente A')
         cliente_b = Cliente.objects.create(nome_cliente='Cliente B')
         self.criar_venda(
@@ -211,7 +211,7 @@ class DashboardViewTests(TestCase):
         self.assertEqual(resposta.context['clientes_com_debito'], 2)
 
     def test_estoque_critico_reflete_quantidade_atual_do_produto(self):
-        # O painel inclui produtos no limite mínimo de estoque.
+        """O painel inclui produto cuja quantidade está no limite mínimo."""
         resposta = self.client.get(self.url)
 
         self.assertEqual(resposta.context['quantidade_produtos'], 1)
