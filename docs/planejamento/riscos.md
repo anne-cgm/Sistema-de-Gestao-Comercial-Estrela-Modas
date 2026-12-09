@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Este documento registra riscos que podem afetar o desenvolvimento, a segurança, os dados e a operação do Sistema de Gestão Comercial Estrela Modas. Ele parte do plano de riscos de requisitos fornecido pela equipe e acrescenta riscos técnicos relacionados à arquitetura atual (Django, PostgreSQL no Neon e interface renderizada pelo servidor).
+Este documento registra riscos que podem afetar o desenvolvimento, a segurança, os dados e a operação do Sistema de Gestão Comercial Estrela Modas. A aplicação está publicada no Render, conforme informado pela equipe, e usa PostgreSQL no Neon. O storage de mídia configurado no repositório continua local.
 
 As avaliações são iniciais. A equipe deve revisá-las com as responsáveis pela loja e atualizá-las conforme os requisitos e a implantação forem definidos.
 
@@ -24,16 +24,16 @@ As avaliações são iniciais. A equipe deve revisá-las com as responsáveis pe
 | R05 | Categorias de despesas ainda não foram definidas | Média | Médio | Levantar e validar as categorias com a loja antes de consolidar cadastros e relatórios de despesas. | Requisitos | Aberto |
 | R06 | Alterações de requisitos durante o desenvolvimento podem gerar retrabalho ou inconsistência entre documentação e sistema | Média | Médio | Registrar cada alteração, avaliar seu impacto em telas, regras, models, migrações, documentação e backlog, e aprová-la com a equipe. | Equipe de Projeto | Aberto |
 | R07 | Dados incorretos inseridos pelos usuários podem causar cadastros, saldos ou relatórios incorretos | Média | Alto | Validar os campos no servidor, limitar valores e quantidades, apresentar mensagens claras e orientar os usuários. | Desenvolvimento | Aberto |
-| R08 | Hospedagem, disponibilidade e procedimentos de operação ainda não estão definidos | Média | Médio | Definir ambiente de produção, disponibilidade esperada, responsáveis pela operação e procedimento de recuperação antes da implantação. | Equipe de Projeto | Aberto |
+| R08 | Indisponibilidade do Render ou do banco externo pode interromper a operação da loja | Média | Alto | Documentar disponibilidade esperada, responsáveis, monitoramento e procedimento de contingência. | Equipe de Projeto / Operação | Aberto — parâmetros operacionais a confirmar |
 | R09 | Testes e validações podem revelar problemas que exijam ajustes antes da entrega | Média | Médio | Registrar problemas, priorizar por impacto e corrigir antes de liberar cada funcionalidade. | Desenvolvimento | Aberto |
-| R10 | Histórico de migrações do banco e tabelas existentes no Neon podem divergir | Alta | Alto | Conferir projeto, branch, banco e schema usados por `DATABASE_URL`; comparar `django_migrations` com as tabelas reais; corrigir o esquema sem apagar dados sem cópia e aprovação. | Desenvolvimento / Banco de Dados | Ocorrido — divergência observada no ambiente local |
+| R10 | Histórico de migrações e tabelas do banco podem divergir entre ambientes | Média | Alto | Conferir banco/schema usado no Render e comparar migrations com tabelas reais antes de corrigir, preservando os dados existentes. | Desenvolvimento / Banco de Dados | Acompanhamento — divergência antiga observada localmente; situação do Neon a confirmar |
 | R11 | Atualizações concorrentes de estoque em compras, vendas e trocas podem gerar quantidades incorretas | Média | Alto | Executar operações relacionadas em transações atômicas, validar disponibilidade no servidor e manter registro das movimentações para conferência. | Desenvolvimento | Aberto |
 | R12 | Exposição de credenciais do Neon ou da chave secreta do Django pode permitir acesso indevido | Média | Alto | Manter segredos fora do Git, restringir acesso aos arquivos de ambiente, usar variáveis protegidas na hospedagem e trocar credenciais que tenham sido expostas. | Toda a equipe / Desenvolvimento | Aberto |
-| R13 | Configurações de desenvolvimento podem ser usadas inadvertidamente em produção | Média | Alto | Antes da implantação, configurar `DEBUG=False`, hosts permitidos, HTTPS, segredo forte e os demais controles da checklist de implantação do Django. | Desenvolvimento / Infraestrutura | Aberto |
-| R14 | Falta de cópias de segurança ou de validação da restauração pode causar perda de dados | Média | Alto | Definir frequência e retenção de backups do PostgreSQL, responsáveis e procedimento de restauração; verificar periodicamente que a restauração funciona. | Banco de Dados / Infraestrutura | Aberto |
-| R15 | Funcionalidades previstas com QR Code ou API externa podem depender de decisões e serviços ainda não definidos | Média | Médio | Definir se o QR Code será gerado e lido localmente ou dependerá de serviço externo; documentar dados, disponibilidade, falhas e alternativa manual. | Requisitos e Desenvolvimento | Aberto |
+| R13 | Configurações de desenvolvimento podem ser usadas inadvertidamente em produção | Baixa | Alto | Revisar periodicamente variáveis protegidas e configuração efetiva do Render; settings versionados reconhecem Render, HTTPS de proxy e cookies seguros. | Desenvolvimento / Infraestrutura | Mitigado parcialmente — confirmar painel |
+| R14 | Falta de cópias de segurança ou de validação da restauração pode causar perda de dados | Média | Alto | Confirmar frequência/retenção de backups do Neon, responsável e procedimento de restauração; testar restauração periodicamente. | Banco de Dados / Infraestrutura | Aberto — política não localizada |
+| R15 | Perda de fotos/QRs devido a armazenamento local em filesystem efêmero | Alta | Alto | Confirmar disk persistente no Render ou implementar object storage; testar upload, leitura e persistência após novo deploy. O código atual usa `MEDIA_ROOT`. | Desenvolvimento / Infraestrutura | Aberto |
 
-> **R10:** durante a configuração, o comando de criação do usuário administrativo encontrou a tabela `auth_user` ausente, enquanto o Django indicou que as migrações de autenticação já estavam aplicadas. A divergência foi observada; a causa e a correção precisam ser confirmadas no banco/schema efetivamente usado pela aplicação.
+> **Histórico de R10:** durante a configuração local foi relatada ausência da tabela `auth_user` apesar do estado das migrations. Não há evidência neste repositório de que o problema atingiu o Neon de produção ou permaneça. Verificar antes de tratar como incidente ativo.
 
 ## 4. Estratégias de resposta
 
@@ -55,7 +55,7 @@ Os perfis e permissões devem refletir decisões validadas pela loja. Credenciai
 
 ### 4.5 Implantação e continuidade
 
-Antes de disponibilizar o sistema aos usuários, devem ser definidos hospedagem, configurações de produção, política de backup e procedimento de restauração. As medidas precisam ser verificadas no ambiente de implantação.
+A aplicação já está publicada no Render, conforme informado pela equipe. Ainda é necessário confirmar no painel as configurações efetivas, a persistência da mídia, a política de backup do banco e o procedimento testado de restauração.
 
 ## 5. Acompanhamento
 
@@ -65,6 +65,7 @@ Os riscos devem ser revistos nas etapas de planejamento, desenvolvimento, valida
 
 - **Aberto:** identificado e ainda sujeito a acompanhamento.
 - **Mitigado:** medidas de redução foram aplicadas; o risco residual ainda pode ser acompanhado.
+- **Acompanhamento:** há uma medida/implementação, mas falta confirmar o estado atual ou o risco residual.
 - **Encerrado:** não apresenta impacto relevante ou deixou de se aplicar.
 - **Ocorrido:** o evento aconteceu e está sendo tratado como problema do projeto ou do sistema.
 
@@ -73,3 +74,4 @@ Os riscos devem ser revistos nas etapas de planejamento, desenvolvimento, valida
 | Data | Alteração | Responsável |
 | --- | --- | --- |
 | 06/10/2026 | Criação inicial do plano de riscos do sistema, com base no plano de riscos de requisitos e na arquitetura atual do projeto. | Equipe de Projeto |
+| 09/12/2026 | Revisão após publicação no Render e conferência do storage versionado. | Revisão documental |

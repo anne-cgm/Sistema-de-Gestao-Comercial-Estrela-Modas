@@ -4,9 +4,9 @@
 
 O backend usa Django tradicional: funções de view recebem HttpRequest, processam JSON em request.body quando aplicável e retornam JsonResponse. O projeto não usa Django REST Framework.
 
-A especificação OpenAPI 3 é mantida em [openapi.yaml](openapi.yaml). A interface Swagger do Djo fica em http://127.0.0.1:8010/docs; o Djo continua servindo a página e o middleware do projeto fornece o conteúdo de openapi.yaml em /openapi.json.
+A especificação OpenAPI 3 é mantida em [openapi.yaml](openapi.yaml). A interface Swagger do Djo fica em `/docs` no mesmo host da aplicação publicada no Render. Para desenvolvimento local, use `http://127.0.0.1:8000/docs` com o comando padrão do README. O middleware do projeto fornece o conteúdo mantido em `/openapi.json`.
 
-A URL-base local da aplicação é http://127.0.0.1:8010. Os endpoints da API incluem o prefixo /api; algumas consultas JSON usadas diretamente pelas telas, como busca de QR em Trocas, mantêm a rota já existente fora desse prefixo. A especificação usa versão 1.0.0; não há versão incluída no caminho das URLs.
+A URL-base de produção é o domínio HTTPS configurado no Render. O domínio exato não foi incluído neste repositório; atualize o campo `servers` de `openapi.yaml` com o hostname real antes de distribuir o contrato a terceiros. Para desenvolvimento local, a base é `http://127.0.0.1:8000`. Os endpoints principais incluem o prefixo `/api`; algumas consultas JSON usadas diretamente pelas telas, como a consulta de QR em Trocas, mantêm rota legada fora desse prefixo. A especificação usa versão 1.0.0; não há versão incluída no caminho das URLs.
 
 ## Rotas documentadas
 

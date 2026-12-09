@@ -101,7 +101,7 @@ O projeto está sendo desenvolvido seguindo uma abordagem de desenvolvimento ág
 
 ## 3. Demonstração
 
-*Inclua capturas de tela, GIF ou link para vídeo. Coloque as imagens em `images/`.*
+**Sistema em produção:** [Acessar Estrela Modas](https://sistema-de-gestao-comercial-estrela-modas.onrender.com) · [Swagger/OpenAPI](https://sistema-de-gestao-comercial-estrela-modas.onrender.com/docs)
 
 ## Login
 <img width="1527" height="826" alt="Captura de tela 2026-12-09 014309" src="https://github.com/user-attachments/assets/3bfe7798-1dd1-4826-8058-ccb062dcef11" />
@@ -164,7 +164,7 @@ O projeto está sendo desenvolvido seguindo uma abordagem de desenvolvimento ág
 | Camada | Tecnologia | Versão / Observação |
 | --- | --- | --- |
 | **Linguagem Backend** | Python | 3.14 |
-| **Framework Backend** | Django | Estrutura `settings.py` / `urls.py` (versão 6.1.3) |
+| **Framework Backend** | Django | Estrutura `settings.py` / `urls.py` (versão 6.1.1, conforme `requirements.txt`) |
 | **Documentação da API** | OpenAPI / Swagger UI (Djo) | Interface em `/docs`, esquema em `/openapi.json` e contrato em `docs/api/openapi.yaml` |
 | **Frontend** | HTML5/CSS3/JavaScript (Vanilla) | Páginas e scripts de interface |
 | **Banco de Dados** | PostgreSQL | Hospedado na plataforma Neon |
@@ -712,7 +712,7 @@ As mensagens de commit devem ser curtas, diretas e no imperativo (seguindo a con
 - [ ] Finalizar a integração completa de todas as rotas do Django com os scripts de frontend (`frontend/*.js`).
 - [ ] Implementar autenticação via JWT/Sessão completa para proteção das páginas do painel.
 - [ ] Adicionar suporte à exportação de relatórios de vendas e estoque nos formatos PDF e CSV.
-- [ ] Concluir o deploy definitivo da aplicação e banco de dados em ambiente de nuvem (ex.: Render/Railway + Neon/PostgreSQL).
+- [x] Publicar a aplicação no Render com PostgreSQL hospedado no Neon. [Acessar o sistema](https://sistema-de-gestao-comercial-estrela-modas.onrender.com).
 
 ## 15. Licença, referências e contato
 

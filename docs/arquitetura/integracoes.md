@@ -1,10 +1,3 @@
-# Integrações do Sistema
+# Integrações (atalho legado)
 
-## 1. Comunicação Interna (Frontend <-> Backend)
-- **Protocolo:** HTTP / HTTPS
-- **Formato de Troca de Dados:** JSON
-- **Padrão:** RESTful API
-
-## 2. Serviços Externos / Infraestrutura
-- **Automação (CI/CD):** GitHub Actions para validação e testes automatizados.
-- **Hospedagem / Banco de Dados (Opcional):** Serviços em nuvem para deploy (ex.: Render, Railway ou Neon para PostgreSQL).
+Este arquivo foi mantido para preservar referências existentes. A documentação oficial e atual das integrações fica em [integracao.md](integracao.md), que descreve a aplicação publicada no Render, PostgreSQL Neon, comunicação HTTP/JSON com Django e o estado de armazenamento de mídia.

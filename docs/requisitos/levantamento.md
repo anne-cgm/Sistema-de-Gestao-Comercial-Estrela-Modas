@@ -270,3 +270,9 @@ As alterações deverão ser registradas na documentação e consideradas nos ar
 | ---------- | ------------------------------------------------------------------------------------- |
 | 09/09/2026 | Realização da entrevista inicial e levantamento das necessidades e processos da loja. |
 | 2026       | Consolidação das informações levantadas na documentação do projeto.                   |
+
+## 12. Situação posterior ao levantamento
+
+Este registro de entrevista é histórico e descreve necessidades levantadas em setembro de 2026. Desde então, a aplicação foi implementada e publicada no Render, conforme informação da equipe. Use o README e os documentos de arquitetura para o estado técnico atual; use este levantamento como fonte das necessidades iniciais, não como evidência de implantação ou validação final das regras.
+
+O model `Produto` atualmente guarda SKU, categoria, tamanho, cor e estoque no mesmo registro; não há model de variação separado. A aplicação usa sessão Django e as permissões configuradas no sistema. Categorias oficiais de despesa, fórmulas financeiras, descontos, critérios de troca e matriz de permissões ainda devem ser confirmados pelas responsáveis pela loja antes de retirar seus marcadores de pendência.
