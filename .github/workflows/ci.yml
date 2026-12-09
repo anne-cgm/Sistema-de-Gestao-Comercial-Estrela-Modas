@@ -73,14 +73,16 @@ jobs:
       - name: Construir imagem Docker
         run: docker build --pull --tag estrela-modas:ci .
 
-      # Diagnóstico temporário do Trivy
+            # Diagnóstico temporário do Trivy
       - name: Gerar relatório detalhado do Trivy
         if: always()
         run: |
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/work" \
+            -w /work \
             aquasec/trivy:0.70.0 \
-            image --format json --output trivy-results.json \
+            image --format json --output /work/trivy-results.json \
             estrela-modas:ci || true
 
       - name: Salvar relatório do Trivy
