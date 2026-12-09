@@ -1,10 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import F, ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from apps.estoque.models import MovimentacaoEstoque
+from apps.usuarios.models import registrar_auditoria
 from apps.usuarios.permissoes import exigir_permissao
 from .forms import ProdutoForm
 from .models import Produto
@@ -75,6 +77,8 @@ def novo_produto(request):
         messages.success(request, 'Produto cadastrado com sucesso.')
         return redirect('produtos')
     return render(request, 'estrela_modas/novo_produto.html', {'form': form})
+
+
 @login_required
 @exigir_permissao('produtos')
 def produto_detalhes(request, produto_id):
@@ -82,3 +86,35 @@ def produto_detalhes(request, produto_id):
     return render(request, 'estrela_modas/produto-detalhes.html', {
         'produto': produto,
     })
+
+
+@login_required
+@exigir_permissao('produtos')
+@require_POST
+def remover_produto(request, produto_id):
+    produto = get_object_or_404(Produto, id=produto_id, ativo=True)
+    nome = produto.nome_produto
+
+    try:
+        produto.delete()
+        acao = 'Excluiu'
+    except ProtectedError:
+        produto.ativo = False
+        produto.save(update_fields=['ativo'])
+        acao = 'Inativou'
+
+    carrinho = request.session.get('carrinho_venda')
+    if isinstance(carrinho, dict) and str(produto_id) in carrinho:
+        del carrinho[str(produto_id)]
+        request.session['carrinho_venda'] = carrinho
+        request.session.modified = True
+
+    registrar_auditoria(
+        request,
+        'produto_removido',
+        f'{acao} o produto {nome}.',
+        entidade='produto',
+        entidade_id=produto_id,
+    )
+    messages.success(request, f'Produto "{nome}" removido do catálogo.')
+    return redirect('produtos')

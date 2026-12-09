@@ -1,10 +1,23 @@
-<!doctype html>
+<<!doctype html>
 {% load static %}
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nova Venda | Estrela Modas</title>
+    <style>
+      .feedback-message { display:flex; align-items:flex-start; gap:13px; margin:0 0 14px; padding:15px 16px; border:1px solid #d7e5d2; border-radius:12px; background:linear-gradient(120deg,#f2f7ee,#fffdf8); box-shadow:0 5px 16px rgb(55 83 49 / 6%); }
+      .feedback-message__icon { display:grid; width:38px; height:38px; flex:0 0 auto; place-items:center; border-radius:50%; background:#e2efdc; color:#426b45; font-size:18px; font-weight:700; }
+      .feedback-message__body { min-width:0; }
+      .feedback-message strong { color:#35583a; font-size:13px; }
+      .feedback-message p { margin:3px 0 0; color:#5e6e5b; font-size:12px; line-height:1.55; }
+      .feedback-message--error { border-color:#ebc9c4; background:#fff3f0; }
+      .feedback-message--error .feedback-message__icon { background:#f8e2dd; color:#8c2832; }
+      .feedback-message--error strong { color:#7c2029; }
+      .feedback-message--error p { color:#765b59; }
+      .feedback-message--warning { border-color:#ead9b6; background:#fff9ec; }
+      .feedback-message--warning .feedback-message__icon { background:#f8edcf; color:#866323; }
+    </style>
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
@@ -1347,7 +1360,7 @@
   height: 18px;
   accent-color: var(--pink);
 }
-    </style>
+   </style>
   </head>
   <body>
     <main class="phone">
@@ -1387,9 +1400,8 @@
               <ul class="cliente-lista" id="lista-clientes" role="listbox" hidden data-cliente-lista></ul>
             </div>
             <input type="hidden" name="cliente" value="{{ cliente_inicial.pk|default:'' }}" data-cliente-id>
-              {{ form.cliente.errors }}
-            </div>
-
+            {{ form.cliente.errors }}
+          </div>
 
           <button type="button" class="button" data-abrir-popup>+ Adicionar produto</button>
 
@@ -1416,7 +1428,6 @@
             </label>
           {% endif %}
 
-
           <div class="resumo" data-resumo>
             <div class="resumo-linha" hidden>
               <span>Subtotal</span>
@@ -1436,12 +1447,12 @@
             </div>
             <div>
               <span class="form-label">Pagamento</span>
-            <div class="payment-grid">
-              <button type="button" class="payment" data-forma="pix" aria-pressed="true">Pix</button>
-              <button type="button" class="payment" data-forma="cartao" aria-pressed="false">Cartão</button>
-              <button type="button" class="payment" data-forma="dinheiro" aria-pressed="false">Dinheiro</button>
-              <button type="button" class="payment" data-forma="fiado" aria-pressed="false">Fiado</button>
-            </div>
+              <div class="payment-grid">
+                <button type="button" class="payment" data-forma="pix" aria-pressed="true">Pix</button>
+                <button type="button" class="payment" data-forma="cartao" aria-pressed="false">Cartão</button>
+                <button type="button" class="payment" data-forma="dinheiro" aria-pressed="false">Dinheiro</button>
+                <button type="button" class="payment" data-forma="fiado" aria-pressed="false">Fiado</button>
+              </div>
               <input type="hidden" name="forma_pagamento" value="pix" data-forma-input>
               {{ form.forma_pagamento.errors }}
             </div>
@@ -1456,7 +1467,7 @@
       <button class="menu-backdrop" type="button" data-fundo-menu aria-label="Fechar menu" tabindex="-1" hidden></button>
       <nav class="nav" id="menu-principal" data-menu aria-label="Navegação principal">
         <div class="nav-top"><span>Menu principal</span><button class="menu-close" type="button" data-fechar-menu aria-label="Fechar menu">Fechar ×</button></div>
-       <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
+        <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
         <a class="nav-link" href="{% url 'dashboard' %}" data-tab="inicio"><span class="nav-icon">⌂</span>Dashboard</a>
         <a class="nav-link" href="{% url 'produtos' %}" data-tab="produtos"><span class="nav-icon">▦</span>Produtos</a>
         <a class="nav-link" href="{% url 'nova_venda' %}" data-tab="venda"><span class="nav-icon">＋</span>Venda</a>
@@ -1469,30 +1480,33 @@
         </form>
       </nav>
     </main>
+
     <dialog class="recovery-dialog popup-produto" data-popup-produto data-url="{% url 'api_buscar_produtos' %}">
-  <div class="popup-topo">
-    <h2>Adicionar produto</h2>
-    <button type="button" class="popup-fechar" data-fechar-popup aria-label="Fechar">×</button>
-  </div>
+      <div class="popup-topo">
+        <h2>Adicionar produto</h2>
+        <button type="button" class="popup-fechar" data-fechar-popup aria-label="Fechar">×</button>
+      </div>
 
-  <input type="search" class="input" placeholder="Buscar por nome ou código" autocomplete="off" data-produto-busca>
+      <input type="search" class="input" placeholder="Buscar por nome ou código" autocomplete="off" data-produto-busca>
 
-  <ul class="produto-lista" data-produto-lista hidden></ul>
+      <ul class="produto-lista" data-produto-lista hidden></ul>
 
-  <p class="form-error" data-produto-erro hidden></p>
+      <p class="form-error" data-produto-erro hidden></p>
 
-  <div class="produto-escolhido" data-produto-escolhido hidden>
-    <div>
-      <strong data-produto-nome></strong>
-      <span data-produto-info></span>
-    </div>
-    <label>
-      <span class="form-label">Quantidade</span>
-      <input type="number" class="input" min="1" step="1" value="1" data-produto-quantidade>
-    </label>
-    <button type="button" class="button" data-confirmar-produto>Adicionar à venda</button>
-  </div>
-</dialog>
-    <script type="module" src="{% static 'estrela_modas/nova_venda.js' %}"></script>
+      <div class="produto-escolhido" data-produto-escolhido hidden>
+        <div>
+          <strong data-produto-nome></strong>
+          <span data-produto-info></span>
+        </div>
+        <label>
+          <span class="form-label">Quantidade</span>
+          <input type="number" class="input" min="1" step="1" value="1" data-produto-quantidade>
+        </label>
+        <button type="button" class="button" data-confirmar-produto>Adicionar à venda</button>
+      </div>
+    </dialog>
+
+    {{ itens_carrinho|json_script:"itens-iniciais-venda" }}
+    <script type="module" src="{% static 'estrela_modas/nova_venda.js' %}?v=3"></script>
   </body>
 </html>

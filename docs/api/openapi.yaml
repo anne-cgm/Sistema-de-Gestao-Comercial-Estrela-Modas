@@ -643,6 +643,8 @@ paths:
   /api/acesso-atual/:
     x-documentation-pending:
     - A view não restringe métodos HTTP com require_GET; outros métodos podem retornar a mesma resposta.
+    - '/api/acesso-atual/: GET is used by the current frontend, but the view has no require_GET decorator;
+      other HTTP methods are not explicitly rejected by Django.'
     get:
       tags:
       - Usuários
@@ -1125,6 +1127,8 @@ paths:
   /trocas/consultar-qr/:
     x-documentation-pending:
     - A view não restringe métodos HTTP com require_GET; outros métodos podem retornar a mesma resposta.
+    - '/trocas/consultar-qr/: GET is used by the current frontend, but the view has no require_GET decorator;
+      other HTTP methods are not explicitly rejected by Django.'
     get:
       tags:
       - Trocas

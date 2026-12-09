@@ -94,40 +94,40 @@ export default function iniciarNovaVenda() {
     vazioEl.hidden = itens.length > 0
   }
 
-    // Desconto de 5% só quando o checkbox estiver marcado, igual ao servidor
+  // Desconto de 5% só quando o checkbox estiver marcado, igual ao servidor
   const DESCONTO_PERCENTUAL = 0.05
   const descontoCheckbox = form.querySelector('[name="aplicar_desconto"]')
   const campoDescontoReais = form.querySelector('[name="desconto_valor"]')
 
   function atualizarResumo() {
-  const subtotal = itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0)
-  const aplicarPercentual = Boolean(descontoCheckbox?.checked)
+    const subtotal = itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0)
+    const aplicarPercentual = Boolean(descontoCheckbox?.checked)
 
-  let desconto = 0
-  if (aplicarPercentual) {
-    desconto = Math.round(subtotal * DESCONTO_PERCENTUAL * 100) / 100
-  } else if (campoDescontoReais) {
-    const valorDigitado = Number(String(campoDescontoReais.value).replace(',', '.')) || 0
-    desconto = Math.min(Math.max(valorDigitado, 0), subtotal)
+    let desconto = 0
+    if (aplicarPercentual) {
+      desconto = Math.round(subtotal * DESCONTO_PERCENTUAL * 100) / 100
+    } else if (campoDescontoReais) {
+      const valorDigitado = Number(String(campoDescontoReais.value).replace(",", ".")) || 0
+      desconto = Math.min(Math.max(valorDigitado, 0), subtotal)
+    }
+
+    const total = Math.max(subtotal - desconto, 0)
+    form.querySelector("[data-subtotal]").textContent = formatarMoeda(subtotal)
+    form.querySelector("[data-desconto]").textContent = formatarMoeda(desconto)
+    form.querySelector("[data-valor-total]").textContent = formatarMoeda(total)
+    // Nenhum pagamento foi registrado ainda, então o restante é o total
+    form.querySelector("[data-restante]").textContent = formatarMoeda(total)
+    botaoAbrirPopup.disabled = itens.length >= LIMITE_ITENS
   }
 
-  const total = Math.max(subtotal - desconto, 0)
-  form.querySelector("[data-subtotal]").textContent = formatarMoeda(subtotal)
-  form.querySelector("[data-desconto]").textContent = formatarMoeda(desconto)
-  form.querySelector("[data-valor-total]").textContent = formatarMoeda(total)
-  // Nenhum pagamento foi registrado ainda, então o restante é o total
-  form.querySelector("[data-restante]").textContent = formatarMoeda(total)
-  botaoAbrirPopup.disabled = itens.length >= LIMITE_ITENS
-}
-
-    function atualizarTudo() {
+  function atualizarTudo() {
     atualizarResumo()
     renderizarLista()
     sincronizarFormulario()
   }
 
-  // Se o produto já estiver na lista, soma a quantidade em vez de duplicar
-  function adicionarItem(novo) {
+  // Se o produto já estiver na lista, soma a quantidade e salva na sessão do Django
+  function adicionarItem(novo, salvarNaSessao = true) {
     const existente = itens.find((item) => item.produtoId === novo.produtoId)
     if (existente) {
       existente.quantidade += novo.quantidade
@@ -135,10 +135,25 @@ export default function iniciarNovaVenda() {
       if (itens.length >= LIMITE_ITENS) return
       itens.push({ ...novo })
     }
+
+    if (salvarNaSessao && novo.produtoId) {
+      fetch(`${window.location.pathname}?produto=${novo.produtoId}&qtd=${novo.quantidade}`, {
+        credentials: "same-origin",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      }).catch(() => {})
+    }
+
     atualizarTudo()
   }
 
   function removerItem(indice) {
+    const removido = itens[indice]
+    if (removido?.produtoId) {
+      fetch(`${window.location.pathname}?remover=${removido.produtoId}`, {
+        credentials: "same-origin",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      }).catch(() => {})
+    }
     itens.splice(indice, 1)
     atualizarTudo()
   }
@@ -174,11 +189,18 @@ export default function iniciarNovaVenda() {
     botao.addEventListener("click", () => popup.close())
   })
 
-  // O popup de produto dispara este evento ao confirmar:
-  // document.dispatchEvent(new CustomEvent("venda:adicionar-item", {
-  //   detail: { produtoId, nome, preco, quantidade }
-  // }))
-  document.addEventListener("venda:adicionar-item", (evento) => adicionarItem(evento.detail))
+  document.addEventListener("venda:adicionar-item", (evento) => adicionarItem(evento.detail, true))
+
+  // Carrega eventuais itens salvos na sessão (passa false para não duplicar no servidor)
+  const itensIniciaisEl = document.getElementById("itens-iniciais-venda")
+  if (itensIniciaisEl) {
+    try {
+      const iniciais = JSON.parse(itensIniciaisEl.textContent || "[]")
+      iniciais.forEach((item) => adicionarItem(item, false))
+    } catch {
+      // ignora caso não haja JSON válido
+    }
+  }
 
   // Estado inicial
   selecionarForma(formaInput.value || "pix")

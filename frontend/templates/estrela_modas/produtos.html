@@ -1145,7 +1145,7 @@
         .phone.menu-fechado:has(.nav) .screen { grid-column: 1; }
       }
           a, a:hover, a:focus, a:active { text-decoration: none; }
-    </style>
+   </style>
   </head>
   <body>
     <main class="phone">
@@ -1166,53 +1166,58 @@
           <div class="avatar" data-nome-perfil data-login-perfil="{{ request.user.login }}" aria-label="Perfil">{{ request.user.login|first|upper }}</div>
         </header>
         <div class="content stack">
-          <label>
-           <form method="get" class="stack">
-  <label>
-    <span class="form-label">Buscar produto</span>
-    <input
-      class="search"
-      type="search"
-      name="q"
-      value="{{ termo_busca }}"
-      placeholder="Nome ou SKU..."
-      data-busca-produto
-    />
-  </label>
+          {% for message in messages %}
+            <div class="feedback-message feedback-message--{{ message.tags|default:'info' }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" aria-live="polite">
+              <span class="feedback-message__icon" aria-hidden="true">{% if message.tags == 'error' %}×{% elif message.tags == 'warning' %}!{% else %}✓{% endif %}</span>
+              <div class="feedback-message__body"><strong>{% if message.tags == 'error' %}Não foi possível concluir{% elif message.tags == 'warning' %}Atenção{% else %}Tudo certo{% endif %}</strong><p>{{ message }}</p></div>
+            </div>
+          {% endfor %}
 
-  <!-- Filtros de Categoria e Tamanho -->
-  <div class="grid-2" style="gap: 10px;">
-    <select name="categoria" class="select" onchange="this.form.submit()">
-      <option value="">Todas categorias</option>
-      {% for cat in categorias %}
-        <option value="{{ cat }}" {% if categoria_selecionada == cat %}selected{% endif %}>{{ cat }}</option>
-      {% endfor %}
-    </select>
+          <form method="get" class="stack">
+            <label>
+              <span class="form-label">Buscar produto</span>
+              <input
+                class="search"
+                type="search"
+                name="q"
+                value="{{ termo_busca }}"
+                placeholder="Nome ou SKU..."
+                data-busca-produto
+              />
+            </label>
 
-    <select name="tamanho" class="select" onchange="this.form.submit()">
-      <option value="">Todos tamanhos</option>
-      {% for tam in tamanhos %}
-        <option value="{{ tam }}" {% if tamanho_selecionado == tam %}selected{% endif %}>{{ tam }}</option>
-      {% endfor %}
-    </select>
-  </div>
+            <!-- Filtros de Categoria e Tamanho -->
+            <div class="grid-2" style="gap: 10px;">
+              <select name="categoria" class="select" onchange="this.form.submit()">
+                <option value="">Todas categorias</option>
+                {% for cat in categorias %}
+                  <option value="{{ cat }}" {% if categoria_selecionada == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
 
-  <!-- Filtro de Estoque Baixo e Limpar -->
-  <div style="display: flex; align-items: center; justify-content: space-between;">
-    <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer;">
-      <input type="checkbox" name="estoque_baixo" value="1" {% if estoque_baixo == '1' %}checked{% endif %} onchange="this.form.submit()">
-      Apenas estoque baixo
-    </label>
+              <select name="tamanho" class="select" onchange="this.form.submit()">
+                <option value="">Todos tamanhos</option>
+                {% for tam in tamanhos %}
+                  <option value="{{ tam }}" {% if tamanho_selecionado == tam %}selected{% endif %}>{{ tam }}</option>
+                {% endfor %}
+              </select>
+            </div>
 
-    {% if termo_busca or categoria_selecionada or tamanho_selecionado or estoque_baixo %}
-      <a href="{% url 'produtos' %}" style="font-size: 11px; color: var(--pink); font-weight: 600; text-decoration: none;">
-        Limpar filtros
-      </a>
-    {% endif %}
-  </div>
-</form>
+            <!-- Filtro de Estoque Baixo e Limpar -->
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer;">
+                <input type="checkbox" name="estoque_baixo" value="1" {% if estoque_baixo == '1' %}checked{% endif %} onchange="this.form.submit()">
+                Apenas estoque baixo
+              </label>
 
-          </label>
+              {% if termo_busca or categoria_selecionada or tamanho_selecionado or estoque_baixo %}
+                <a href="{% url 'produtos' %}" style="font-size: 11px; color: var(--pink); font-weight: 600; text-decoration: none;">
+                  Limpar filtros
+                </a>
+              {% endif %}
+            </div>
+          </form>
+
           <div class="grid-2" style="gap: 10px;">
             <a class="button" href="{% url 'novo_produto' %}">＋ Cadastrar produto</a>
             <a class="button button--outline" href="{% url 'estoque' %}">Controle de estoque</a>
@@ -1250,9 +1255,33 @@
                   </p>
                   <p class="row-sub">{{ produto.sku }}{% if produto.tamanho %} · {{ produto.tamanho }}{% endif %}{% if produto.cor %} · {{ produto.cor }}{% endif %}</p>
                 </div>
-                <div>
+                <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
                   <p class="row-value">R$ {{ produto.preco_venda|floatformat:2 }}</p>
                   <p class="row-sub">{{ produto.quantidade_estoque }} un.</p>
+                  {% if produto.quantidade_estoque > 0 %}
+                    <a
+                      href="{% url 'nova_venda' %}?produto={{ produto.id }}"
+                      class="button"
+                      style="margin-top: 2px; padding: 5px 10px; font-size: 11px; min-height: auto; display: inline-flex; align-items: center; justify-content: center;"
+                    >
+                      ＋ Vender
+                    </a>
+                  {% endif %}
+                  <form
+                    method="post"
+                    action="{% url 'remover_produto' produto.id %}"
+                    onsubmit="return confirm('Tem certeza que deseja remover {{ produto.nome_produto|escapejs }}?');"
+                    style="margin: 0;"
+                  >
+                    {% csrf_token %}
+                    <button
+                      type="submit"
+                      class="button button--outline"
+                      style="padding: 5px 10px; font-size: 11px; min-height: auto; color: #b42318; border-color: #fecdca;"
+                    >
+                      Remover
+                    </button>
+                  </form>
                 </div>
               </article>
             {% empty %}
@@ -1264,7 +1293,7 @@
       <button class="menu-backdrop" type="button" data-fundo-menu aria-label="Fechar menu" tabindex="-1" hidden></button>
       <nav class="nav" id="menu-principal" data-menu aria-label="Navegação principal">
         <div class="nav-top"><span>Menu principal</span><button class="menu-close" type="button" data-fechar-menu aria-label="Fechar menu">Fechar ×</button></div>
-       <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
+        <img class="nav-brand" src="{% static 'imagens/icon_da_loja.jpg' %}" alt="Estrela Modas" width="1254" height="1254" />
         <a class="nav-link" href="{% url 'dashboard' %}" data-tab="inicio"><span class="nav-icon">⌂</span>Dashboard</a>
         <a class="nav-link" href="{% url 'produtos' %}" data-tab="produtos"><span class="nav-icon">▦</span>Produtos</a>
         <a class="nav-link" href="{% url 'nova_venda' %}" data-tab="venda"><span class="nav-icon">＋</span>Venda</a>
@@ -1277,9 +1306,7 @@
         </form>
       </nav>
     </main>
-    <script type="module" src="{% static 'estrela_modas/produtos.js' %}"></script>
+    <script type="module" src="{% static 'estrela_modas/produtos.js' %}?v=3"></script>
   </body>
 </html>
-
-
 
