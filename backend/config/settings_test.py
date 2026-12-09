@@ -3,11 +3,20 @@
 from .settings import *
 
 DATABASES = {
-    'default' : {
-        'ENGINE': 'django.db.backends.sqlite3', # escolhe o SQLite como banco de dados para testes
-        'NAME' : ':memory:', # mantém o banco de dados em memória, sem criar um arquivo de banco de projeto
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': ':memory:',
     }
 }
+
+# Nos testes, não exigir o manifesto de arquivos estáticos.
+STORAGES = {
+    **STORAGES,
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+
 
 
 

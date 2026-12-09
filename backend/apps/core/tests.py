@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.test import TestCase
@@ -98,7 +100,10 @@ class PageRoutingTests(TestCase):
 
                 self.assertEqual(response.status_code, 200)
                 asset_path = f'estrela_modas/{script_name}'
-                self.assertContains(response, f'src="/static/{asset_path}"')
+                self.assertRegex(
+                    response.content.decode(),
+                    rf'src="/static/{re.escape(asset_path[:-3])}(?:\.[a-f0-9]+)?\.js"'
+                    )
                 self.assertIsNotNone(finders.find(asset_path))
 
     def test_funcionario_nao_acessa_despesas_ou_relatorios(self):

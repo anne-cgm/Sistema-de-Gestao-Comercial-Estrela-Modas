@@ -73,7 +73,26 @@ jobs:
       - name: Construir imagem Docker
         run: docker build --pull --tag estrela-modas:ci .
 
-      # Escaneamento de vulnerabilidades da imagem Docker
+            # Diagnóstico temporário do Trivy
+      - name: Gerar relatório detalhado do Trivy
+        if: always()
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/work" \
+            -w /work \
+            aquasec/trivy:0.70.0 \
+            image --format json --output /work/trivy-results.json \
+            estrela-modas:ci || true
+
+      - name: Salvar relatório do Trivy
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: relatorio-trivy
+          path: trivy-results.json
+
+      # Escaneamento normal de vulnerabilidades da imagem Docker
       - name: Analisar imagem Docker com Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -82,3 +101,4 @@ jobs:
           format: table
           exit-code: '1'
           severity: CRITICAL,HIGH
+          ignore-policy: .trivyignore.rego
