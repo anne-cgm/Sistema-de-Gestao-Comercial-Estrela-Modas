@@ -27,18 +27,91 @@ load_dotenv(BASE_DIR / 'backend' / '.env')
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key-estrela-modas-local-only')
+# Configurações de segurança
+from django.core.exceptions import ImproperlyConfigured
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True').lower() in {'true', '1', 'yes'}
+IS_RENDER = 'RENDER' in os.environ
 
+DEBUG = os.environ.get(
+    'DEBUG',
+    'False' if IS_RENDER else 'True'
+).lower() in {'true', '1', 'yes'}
+
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'dev-secret-key-estrela-modas-local-only'
+)
+
+if not DEBUG and (
+    not SECRET_KEY
+    or SECRET_KEY == 'dev-secret-key-estrela-modas-local-only'
+):
+    raise ImproperlyConfigured(
+        'A SECRET_KEY segura deve ser definida em produção.'
+    )
+
+# Hosts permitidos
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1]').split(',')
+    for host in os.environ.get(
+        'ALLOWED_HOSTS',
+        'localhost,127.0.0.1,[::1]'
+    ).split(',')
     if host.strip()
 ]
 
+RENDER_EXTERNAL_HOSTNAME = os.environ.get(
+    'RENDER_EXTERNAL_HOSTNAME'
+)
+
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+# Origens confiáveis para CSRF
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        'CSRF_TRUSTED_ORIGINS',
+        'https://*.loca.lt,https://*.ngrok-free.app'
+    ).split(',')
+    if origin.strip()
+]
+
+if RENDER_EXTERNAL_HOSTNAME:
+    CSRF_TRUSTED_ORIGINS.append(
+        f'https://{RENDER_EXTERNAL_HOSTNAME}'
+    )
+
+# Reconhecimento do HTTPS encaminhado pelo proxy do Render
+SECURE_PROXY_SSL_HEADER = (
+    ('HTTP_X_FORWARDED_PROTO', 'https')
+    if IS_RENDER else None
+)
+
+# Cookies seguros em produção
+SESSION_COOKIE_SECURE = os.environ.get(
+    'SESSION_COOKIE_SECURE',
+    str(IS_RENDER)
+).lower() in {'true', '1', 'yes'}
+
+CSRF_COOKIE_SECURE = os.environ.get(
+    'CSRF_COOKIE_SECURE',
+    str(IS_RENDER)
+).lower() in {'true', '1', 'yes'}
+
+# O Render já realiza o redirecionamento HTTP -> HTTPS
+SECURE_SSL_REDIRECT = os.environ.get(
+    'SECURE_SSL_REDIRECT',
+    'False'
+).lower() in {'true', '1', 'yes'}
+
+# HSTS será ativado depois da validação da publicação
+SECURE_HSTS_SECONDS = int(
+    os.environ.get('SECURE_HSTS_SECONDS', '0')
+)
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
 
 # Application definition
 
@@ -67,6 +140,7 @@ MIDDLEWARE = [
     # Wraps Djo's /openapi.json response with the maintained OpenAPI YAML.
     'apps.core.middleware.OpenAPISpecMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -101,6 +175,13 @@ ASGI_APPLICATION = 'config.asgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
+
+# Impede que o Render utilize SQLite por engano
+if IS_RENDER and not DATABASE_URL:
+    raise ImproperlyConfigured(
+        'DATABASE_URL deve ser configurada no ambiente de produção.'
+    )
+
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
@@ -109,10 +190,11 @@ if DATABASE_URL:
             conn_health_checks=True,
         )
     }
-    # Neon/PostgreSQL exige SSL; SQLite temporário usado nos testes não aceita
-    # opções de SSL e por isso recebe uma configuração limpa.
+
+    # Neon/PostgreSQL exige SSL
     if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
         DATABASES['default'].setdefault('OPTIONS', {})['sslmode'] = 'require'
+
 else:
     DATABASES = {
         'default': {
@@ -163,6 +245,16 @@ STATICFILES_DIRS = [
     BASE_DIR / 'frontend' / 'static',
 ]
 
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -202,8 +294,3 @@ CACHES = {
         'LOCATION': 'estrela-modas-rate-limit',
     }
 }
-ALLOWED_HOSTS = ['*']
-CSRF_TRUSTED_ORIGINS = [
-    'https://*.loca.lt',
-    'https://*.ngrok-free.app',
-]
