@@ -1,67 +1,45 @@
-# Integrações
+# Integrações do sistema
 
-> **Status:** integrações iniciais do MVP. Este documento registra o que está conectado no código atual e o que ainda depende de decisão ou implementação.
+> Estado conferido no repositório em 09/12/2026. A implantação pública no Render foi confirmada pela equipe. O endereço público não foi informado nos documentos consultados.
 
-## Visão geral
+## Integrações em uso
 
-Atualmente, o sistema integra o Django a um banco PostgreSQL hospedado no Neon. A interface se comunica com o próprio Django por requisições HTTP: as páginas são renderizadas no servidor e os arquivos JavaScript e CSS são servidos pela aplicação. Não foi identificada, no código atual, integração com APIs externas de pagamento, envio de e-mail, mensageria, autenticação social ou armazenamento de arquivos em nuvem.
+| Integração | Finalidade | Situação |
+| --- | --- | --- |
+| Render | Hospedar a aplicação Django e servir a interface | Aplicação publicada, conforme informado pela equipe; domínio e configuração operacional devem ser mantidos no inventário da equipe |
+| PostgreSQL no Neon | Persistir dados relacionais de produção | Configuração por `DATABASE_URL`; Django exige variável no ambiente Render e usa SSL para PostgreSQL |
+| Djo / OpenAPI | Exibir documentação Swagger | Integrado ao Django; especificação manual em `docs/api/openapi.yaml` |
+| CDN `unpkg.com` | Disponibilizar `html5-qrcode` para o leitor na tela de trocas | Carregada pelo navegador |
+| E-mail | Apoiar recuperação de senha | O código contém fluxo e configuração por variáveis SMTP; entrega real depende de credenciais e configuração ativa no ambiente. Não presumir envio validado sem teste operacional. |
 
-| Integração | Finalidade | Tecnologia / configuração | Estado |
-| --- | --- | --- | --- |
-| Banco de dados Neon | Persistir usuários e dados comerciais | PostgreSQL, Django ORM, `dj-database-url` e `psycopg`; variável `DATABASE_URL` | Configurada para uso pelo projeto |
-| Interface web | Enviar formulários e apresentar dados do sistema | Django Templates, HTML e JavaScript local; rotas Django | Integrada ao backend |
-| Autenticação e administração | Login, sessões, permissões e administração dos registros | Aplicativos nativos `django.contrib.auth`, `sessions` e `admin` | Integrada; usa o mesmo banco configurado |
+As páginas são renderizadas por Django Templates. Algumas ações do navegador usam requisições JSON para o próprio Django. A API não usa Django REST Framework; detalhes das rotas, payloads e autenticação estão na [especificação OpenAPI](../api/openapi.yaml) e no [contrato da API](../api/contrato-api.md).
 
-## PostgreSQL no Neon
+## Banco de dados
 
-O Django abre a conexão PostgreSQL a partir da variável `DATABASE_URL`. A biblioteca `dj-database-url` interpreta a URL e o driver `psycopg` realiza a comunicação com PostgreSQL. As operações de negócio usam o ORM do Django; não há chamadas diretas à API administrativa do Neon.
+O backend usa Django ORM e lê `DATABASE_URL`. Em execução no Render, a variável é obrigatória; se a conexão aponta para PostgreSQL, o código exige SSL. Para execução local, SQLite é usado quando não há `DATABASE_URL`. Nunca registrar valores da URL nem credenciais nesta documentação.
 
-### Configuração por ambiente
+As migrations estão organizadas por aplicação Django em `backend/apps/*/migrations/`. Os comandos administrativos são executados pelo `manage.py` da raiz do projeto, conforme o [README](../../README.md). A equipe deve confirmar que os comandos de migração e administração no Render usam o mesmo banco/schema da aplicação publicada.
 
-- Em desenvolvimento, configure `DATABASE_URL` e `SECRET_KEY` no arquivo local `.env` da raiz ou em `backend/.env`.
-- Em hospedagem, configure essas variáveis no serviço que executa a aplicação, usando o gerenciador de segredos da plataforma.
-- Mantenha credenciais reais fora do Git e nunca as inclua em documentação, logs ou exemplos versionados.
-- A conexão está configurada para exigir SSL.
+## Arquivos de produto
 
-O código carrega primeiro o `.env` da raiz e depois tenta carregar `backend/.env`. Variáveis que já existam no ambiente do processo têm prioridade sobre os valores dos arquivos.
+O model `Produto` contém `ImageField`s para foto e QR Code. O storage versionado está configurado como `FileSystemStorage` local em `MEDIA_ROOT`. Como o filesystem padrão do Render é efêmero, confirmar se o serviço usa disk persistente ou outra solução. Não há backend R2 configurado nos settings atuais; Cloudflare R2 permanece decisão futura até que dependência, credenciais protegidas, storage backend e fluxo de migração sejam efetivamente implementados.
 
-### Migrações do esquema
+O QR Code é gerado localmente com a biblioteca `qrcode`, usando o SKU do produto. A leitura na tela é feita pelo navegador com `html5-qrcode`; não há uso do QR Server.
 
-As alterações nos models da aplicação são registradas em `estrela_modas/migrations/`. O comando `python manage.py migrate` aplica ao banco as migrações pendentes dos aplicativos Django e do projeto. A primeira conta administrativa é criada com `python manage.py createsuperuser` depois da existência das tabelas de autenticação.
+## Segurança e configurações externas
 
-Se `showmigrations` indicar uma migração aplicada, mas uma tabela esperada não existir, confirme que `DATABASE_URL` aponta para o projeto, branch, banco e schema corretos do Neon. O histórico de migrações e as tabelas precisam pertencer ao mesmo banco/schema. Não remova tabelas nem o histórico de migrações sem avaliar os dados existentes.
+- Segredos (`SECRET_KEY`, `DATABASE_URL` e credenciais de e-mail) devem ficar nas variáveis protegidas do Render, sem serem copiados para o repositório.
+- Autenticação de páginas e API usa sessão Django; operações protegidas por CSRF precisam do token.
+- O Render encerra TLS na entrada; Django considera o proxy HTTPS usando `X-Forwarded-Proto` quando a variável `RENDER` está presente.
+- Backup, retenção e restauração do PostgreSQL precisam ser documentados após confirmação das configurações efetivas do plano Neon/Render.
 
-## Interface e comunicação HTTP
-
-O navegador envia requisições às rotas Django, e o servidor devolve HTML renderizado com os dados consultados pelo ORM. Os scripts em `frontend/static/estrela_modas/` apoiam a interação das páginas. Nesta versão, não há uma API REST pública nem um frontend separado que consuma endpoints de terceiros.
-
-Formulários protegidos usam o mecanismo CSRF padrão do Django. A autenticação usa sessões mantidas pelo Django; os dados de sessão são persistidos no banco configurado.
-
-## Integrações ainda não implementadas
-
-As seguintes integrações não aparecem no código atual e exigem requisitos, credenciais e implementação próprios antes de serem consideradas disponíveis:
-
-- gateways ou links de pagamento;
-- envio de e-mail ou mensagens;
-- login com provedores externos (OAuth/SSO);
-- API REST para clientes externos ou aplicativo móvel;
-- armazenamento de imagens e documentos fora do servidor;
-- monitoramento de erros e métricas externas.
-
-## Dependências relacionadas
-
-As bibliotecas da conexão e carregamento de configuração estão em `requirements.txt`:
-
-- `dj-database-url`: conversão de `DATABASE_URL` para a configuração de banco do Django;
-- `psycopg[binary]`: driver PostgreSQL;
-- `python-dotenv`: leitura dos arquivos `.env` no desenvolvimento local.
-
-## Fluxo resumido
+## Fluxo simplificado
 
 ```mermaid
 flowchart LR
-    B[Navegador] -->|HTTP e formulários| D[Django]
-    D -->|Templates e arquivos estáticos| B
-    D -->|ORM / psycopg| N[(PostgreSQL no Neon)]
-    E[Variáveis de ambiente] -->|DATABASE_URL e SECRET_KEY| D
+    U[Navegador] -->|HTTPS| R[Render Web Service]
+    R --> D[Django: templates, views, API e Swagger]
+    D -->|PostgreSQL com TLS| N[(Neon)]
+    U -->|Biblioteca de leitura QR| CDN[unpkg.com]
+    D -->|Storage atual: MEDIA_ROOT| M[Filesystem do serviço]
 ```

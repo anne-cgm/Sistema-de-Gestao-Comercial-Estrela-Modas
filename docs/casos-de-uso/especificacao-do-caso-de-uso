@@ -1,8 +1,8 @@
 # 9. ESPECIFICAÇÃO DOS CASOS DE USO
 
-Os casos de uso descrevem as interações entre os atores e o sistema para a realização de objetivos relacionados à operação da loja. As especificações apresentadas nesta seção detalham os principais fluxos, condições e resultados esperados para cada caso de uso identificado.
+Os casos de uso descrevem interações previstas entre os atores e o sistema. O conteúdo começou como especificação de requisitos e não deve ser interpretado automaticamente como descrição literal da implementação. Em dezembro de 2026, o produto usa um único model `Produto` (sem entidade separada de variação), o QR é lido na tela de trocas, e a aplicação está publicada no Render.
 
-Os casos de uso foram definidos a partir do escopo do sistema, dos requisitos funcionais levantados e das informações obtidas durante a elicitação de requisitos. As especificações poderão ser refinadas após a validação das regras de negócio e das permissões de acesso pelas responsáveis pela loja.
+Os fluxos precisam ser revisados em conjunto com [os requisitos funcionais](../requisitos/requisitos-funcionais.md), [as regras de negócio](../requisitos/regras-de-negocio.md) e os models atuais. Regras de desconto, permissões por perfil e condições de troca continuam dependendo de confirmação formal das responsáveis pela loja.
 
 ## 9.1 UC01 — GERENCIAR PRODUTOS
 

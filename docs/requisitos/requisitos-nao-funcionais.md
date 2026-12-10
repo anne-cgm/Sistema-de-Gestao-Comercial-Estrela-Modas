@@ -86,14 +86,19 @@ Os requisitos específicos de compatibilidade ainda deverão ser detalhados conf
 Os seguintes aspectos ainda dependem de definição ou validação:
 
 * tempo máximo de resposta para operações críticas;
-* requisitos específicos de disponibilidade;
-* infraestrutura e hospedagem;
-* requisitos específicos de compatibilidade;
+* meta de disponibilidade e janela de manutenção, embora a aplicação já esteja publicada no Render;
+* persistência de mídia enviada, pois o storage configurado no código é local e o filesystem padrão do Render é efêmero;
+* política de backup, retenção e teste de restauração do PostgreSQL;
+* navegadores e versões mínimas oficialmente suportados;
 * demais critérios de desempenho que sejam considerados necessários.
 
 ---
 
-## 5. Rastreabilidade
+## 5. Estado observado
+
+O README atualizado registra autenticação por sessão, proteção CSRF, controle por perfil, auditoria, responsividade e consistência transacional como concluídos. A equipe informou que a aplicação está hospedada no Render e usa PostgreSQL no Neon. Esses registros não definem SLA numérico nem substituem a validação operacional de disponibilidade, mídia e recuperação de dados. Os tempos de resposta não possuem medição ou meta documentada.
+
+## 6. Rastreabilidade
 
 Os requisitos não funcionais deverão ser considerados na definição da arquitetura, das tecnologias, do modelo de implantação e da implementação do sistema.
 

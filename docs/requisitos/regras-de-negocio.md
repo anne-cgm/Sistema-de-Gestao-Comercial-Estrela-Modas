@@ -13,7 +13,7 @@
 
 Este documento apresenta as regras de negócio identificadas durante o levantamento de requisitos.
 
-As regras representam condições e comportamentos que deverão ser respeitados pelo sistema de acordo com as necessidades e os processos da loja.
+As regras representam condições e comportamentos informados para o negócio. A implementação atual é descrita para rastreabilidade, mas não substitui validação formal pelas responsáveis pela loja.
 
 As regras que ainda dependem de validação estão identificadas nas seções correspondentes.
 
@@ -141,6 +141,15 @@ Deverão ser definidos e validados os critérios e fórmulas utilizados para cá
 ---
 
 ## 5. Observações
+
+### Situação da implementação (dezembro de 2026)
+
+- O sistema já implementa os módulos comerciais principais e está publicado no Render, conforme informado pela equipe.
+- O código registra pagamentos parciais e integra crédito de loja às operações de pagamento/troca. Isso não confirma, por si só, que os critérios financeiros foram aprovados pela loja.
+- Trocas guardam produto devolvido/entregue, valores, crédito, valor pago, forma de pagamento e motivo. Confirmar com a loja a política de prazo, etiqueta, condição do item e demais critérios antes de declarar essas regras validadas.
+- Despesas usam categoria textual livre no model; uma lista oficial de categorias ainda não está configurada como choices.
+- O limite de estoque é configurável por produto (`estoque_minimo`) e o padrão do campo é zero. A RN01 de uma unidade precisa ser aplicada/confirmada no cadastro e na validação comercial.
+- As permissões e a trilha de auditoria existem no sistema; a matriz comercial de autorização ainda requer validação com a loja.
 
 As regras pendentes deverão ser atualizadas neste documento após as próximas etapas de levantamento e validação.
 

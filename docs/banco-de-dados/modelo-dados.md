@@ -1,201 +1,88 @@
-# Documentação do Modelo de Dados (EER)
+# Modelo de dados implementado
 
-Esta documentação descreve a modelagem de dados do sistema, detalhando suas entidades, atributos, chaves primárias/estrangeiras e relacionamentos de cardinalidade.
+Este documento resume os modelos Django atualmente definidos em `backend/apps/*/models.py`. Os tipos e relações abaixo descrevem os models da aplicação; nomes físicos de tabelas, índices e estado efetivamente aplicado em produção devem ser conferidos nas migrations e no banco Neon.
 
----
+O sistema usa produtos diretamente, sem entidades separadas de categoria, variação ou estoque. A categoria, o tamanho, a cor e a quantidade de estoque são campos do próprio produto.
 
-## 1. Visão Geral das Entidades
+## Entidades
 
-O sistema está estruturado nos seguintes módulos principais:
-* **Cadastros Base:** `usuario`, `cliente`, `categoria`, `produto`, `variacao_produto`.
-* **Estoque:** `estoque`, `movimentacao_estoque`.
-* **Vendas e Trocas:** `venda`, `item_venda`, `troca`, `item_troca`.
-* **Compras:** `compra`, `item_compra`.
-* **Financeiro:** `debito`, `pagamento`, `despesa`.
+### Usuários e permissões — `apps.usuarios`
 
----
+- **Usuario** (`usuario`): usuário customizado baseado em `AbstractUser`; `nome`, `login` único, `ativo`, e-mail e campos herdados de autenticação/permissões. O campo `username` padrão foi removido. O login é feito por `login`.
+- **ConfiguracaoPermissoesFuncionarios**: armazena a lista JSON de permissões compartilhadas pelos funcionários e a data de atualização.
+- **RegistroAuditoria**: usuário opcional, cópia do nome e login, ação, descrição, entidade e identificador opcionais, detalhes JSON, IP e data/hora. Registros antigos podem ser removidos pela rotina do próprio model após 12 meses.
 
-## 2. Dicionário de Dados
+### Produtos — `apps.produtos`
 
-### 2.1. Usuários e Clientes
+- **Produto** (`estrela_modas_produto`): `nome_produto`, SKU único, categoria, tamanho, cor, preço de custo, preço de venda, quantidade em estoque, estoque mínimo, imagem, QR Code, descrição, ativo e data de criação. A imagem e o QR Code são `ImageField`s armazenados pelo storage configurado no Django. No momento, a configuração padrão é armazenamento local em `MEDIA_ROOT`; o R2 ainda depende de confirmação/configuração específica.
+- O QR Code é gerado localmente a partir do SKU quando o produto ainda não possui QR Code. `estoque_baixo` é calculado comparando quantidade atual com estoque mínimo.
 
-#### `usuario`
-Armazena os usuários/operadores do sistema.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador único do usuário.
-* **`nome`** (`VARCHAR(255)`) - Nome completo do usuário.
-* **`senha`** (`VARCHAR(255)`) - Hash da senha de acesso.
-* **`login`** (`VARCHAR(100)`) - Login de acesso ao sistema.
-* **`ativo`** (`TINYINT(1)`) - Indica se o usuário está ativo (1) ou inativo (0).
+### Compras e movimentação de estoque — `apps.estoque`
 
-#### `cliente`
-Armazena as informações dos clientes.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador único do cliente.
-* **`nome`** (`VARCHAR(255)`) - Nome completo do cliente.
-* **`telefone`** (`VARCHAR(20)`) - Telefone de contato.
+- **Compra** (`estrela_modas_compra`): nome do fornecedor e número da nota fiscal (opcionais), data/hora de chegada, valor total e observações.
+- **ItemCompra** (`estrela_modas_itemcompra`): compra, produto, quantidade e custo unitário. O subtotal é calculado como propriedade, não armazenado como coluna.
+- **MovimentacaoEstoque** (`estrela_modas_movimentacaoestoque`): produto, tipo (`entrada` ou `saida`), quantidade, motivo e data/hora.
 
----
+### Vendas — `apps.vendas`
 
-### 2.2. Produtos, Variações e Categorias
+- **Venda** (`estrela_modas_venda`): cliente opcional, funcionário opcional, data/hora, desconto aplicado, valor total e forma de pagamento (`dinheiro`, `pix`, `cartao` ou `fiado`). Total pago, saldo devedor e situação do débito são calculados a partir dos pagamentos associados.
+- **ItemVenda** (`estrela_modas_itemvenda`): venda, produto, quantidade e preço unitário. O subtotal é calculado, não persistido como campo próprio.
 
-#### `categoria`
-Agrupa produtos em categorias.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador da categoria.
-* **`nome`** (`VARCHAR(100)`) - Nome da categoria.
-* **`descricao`** (`TEXT`) - Descrição detalhada da categoria.
+### Clientes, pagamentos e crédito — `apps.clientes`
 
-#### `produto`
-Representa os produtos cadastrados.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador único do produto.
-* **`sku_pai`** (`VARCHAR(50)`) - Código SKU pai para agrupamento.
-* **`nome`** (`VARCHAR(255)`) - Nome do produto.
-* **`descricao`** (`TEXT`) - Descrição do produto.
-* **`material`** (`VARCHAR(100)`) - Composição do material.
-* **`estampa`** (`VARCHAR(100)`) - Padrão de estampa.
-* **`composicao`** (`VARCHAR(100)`) - Detalhes adicionais de composição.
-* **`preco_custo`** (`DECIMAL(10,2)`) - Valor de custo do produto.
-* **`preco_venda`** (`DECIMAL(10,2)`) - Valor padrão de venda.
-* **`status`** (`TINYINT(1)`) - Status de disponibilidade.
-* **`categoria_id`** (`INT`, FK) - Referência à tabela `categoria`.
+- **Cliente** (`estrela_modas_cliente`): nome, telefone opcional e data de criação. Os saldos devedor e de crédito são propriedades calculadas a partir das vendas e movimentações relacionadas.
+- **PagamentoDebito** (`estrela_modas_pagamentodebito`): venda, valor, forma de pagamento opcional (`dinheiro`, `pix`, `cartao` ou `credito_loja`), data/hora e observações.
+- **MovimentacaoCredito** (`estrela_modas_movimentacaocredito`): tipo (`gerado` ou `utilizado`), valor, saldo após a movimentação, data/hora e referências opcionais a cliente, venda, troca e pagamento. O relacionamento com pagamento é um-para-um.
 
-#### `variacao_produto`
-Gerencia variações de tamanho, cor e SKU de um produto pai.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador da variação.
-* **`sku`** (`VARCHAR(50)`) - SKU específico da variação.
-* **`tamanho`** (`VARCHAR(20)`) - Tamanho do produto (ex: P, M, G, 40).
-* **`cor`** (`VARCHAR(50)`) - Cor da variação.
-* **`codigo_qr`** (`VARCHAR(255)`) - Código QR / código de barras impresso na etiqueta.
-* **`produto_id`** (`INT`, FK) - Referência à tabela `produto`.
+### Trocas — `apps.trocas`
 
----
+- **Troca** (`estrela_modas_troca`): venda opcional, cliente opcional, produto devolvido, produto entregue opcional, preços registrados dos produtos, cupom de crédito, valor pago, crédito utilizado, forma de pagamento, motivo e data/hora.
 
-### 2.3. Estoque e Movimentação
+### Despesas — `apps.core`
 
-#### `estoque`
-Controla a quantidade disponível e mínima por variação de produto.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador do registro de estoque.
-* **`quantidade`** (`INT`) - Quantidade física disponível.
-* **`minimo`** (`INT`) - Estoque mínimo para alerta de reposição.
-* **`variacao_produto_id`** (`INT`, FK) - Referência à tabela `variacao_produto`.
+- **Despesa** (`estrela_modas_despesa`): descrição, categoria textual, valor, data e observações. Não possui relacionamento direto com usuário no model atual.
 
-#### `movimentacao_estoque`
-Registra todo o histórico de entradas, saídas ou ajustes.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador da movimentação.
-* **`tipo`** (`VARCHAR(50)`) - Tipo de movimentação (ex: Entrada, Saída, Ajuste).
-* **`quantidade`** (`INT`) - Quantidade movimentada.
-* **`data_hora`** (`DATETIME`) - Registro de data e hora do evento.
-* **`estoque_id`** (`INT`, FK) - Referência à tabela `estoque`.
+## Relações principais
 
----
+| Relação | Cardinalidade observada |
+| --- | --- |
+| Cliente → vendas | Um cliente pode ter várias vendas; uma venda pode não ter cliente. |
+| Usuário → vendas | Um funcionário pode registrar várias vendas; a referência pode ficar vazia. |
+| Venda → itens de venda | Uma venda tem itens; cada item referencia um produto. |
+| Compra → itens de compra | Uma compra tem itens; cada item referencia um produto. |
+| Produto → itens de venda/compra | Um produto pode aparecer em vários itens. |
+| Produto → movimentações de estoque | Um produto pode ter várias movimentações. |
+| Venda → pagamentos de débito | Uma venda pode ter vários pagamentos; pagamentos protegem a referência à venda contra exclusão. |
+| Cliente → movimentações de crédito | Uma movimentação pode apontar para um cliente, mas essa referência é opcional. |
+| Troca → movimentações de crédito | Uma movimentação pode apontar para uma troca. |
+| Usuário → auditoria | Um registro pode apontar para um usuário; se removido, os dados de identificação copiados permanecem. |
 
-### 2.4. Compras (Entrada de Mercadoria)
+## Diagrama lógico atual
 
-#### `compra`
-Registra os pedidos/notas de compra de estoque.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador da compra.
-* **`data`** (`DATE`) - Data em que a compra foi realizada.
-* **`valorTotal`** (`DECIMAL(10,2)`) - Valor total da ordem de compra.
-* **`usuario_id`** (`INT`, FK) - Usuário responsável por registrar a compra.
+```mermaid
+erDiagram
+    CLIENTE o|--o{ VENDA : realiza
+    USUARIO o|--o{ VENDA : registra
+    VENDA ||--|{ ITEM_VENDA : contem
+    PRODUTO ||--o{ ITEM_VENDA : vendido
+    COMPRA ||--|{ ITEM_COMPRA : contem
+    PRODUTO ||--o{ ITEM_COMPRA : adquirido
+    PRODUTO ||--o{ MOVIMENTACAO_ESTOQUE : movimentado
+    VENDA ||--o{ PAGAMENTO_DEBITO : recebe
+    CLIENTE o|--o{ MOVIMENTACAO_CREDITO : possui
+    VENDA o|--o{ MOVIMENTACAO_CREDITO : origina
+    TROCA o|--o{ MOVIMENTACAO_CREDITO : origina
+    PAGAMENTO_DEBITO o|--o| MOVIMENTACAO_CREDITO : consome_ou_gera
+    VENDA o|--o{ TROCA : pode_originar
+    CLIENTE o|--o{ TROCA : solicita
+    PRODUTO ||--o{ TROCA : produto_devolvido
+    PRODUTO o|--o{ TROCA : produto_entregue
+    USUARIO o|--o{ REGISTRO_AUDITORIA : executa
+```
 
-#### `item_compra`
-Itens vinculados a uma compra.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador do item da compra.
-* **`quantidade`** (`INT`) - Quantidade comprada.
-* **`valor_unitario`** (`DECIMAL(10,2)`) - Preço pago por unidade.
-* **`subtotal`** (`DECIMAL(10,2)`) - Subtotal (`quantidade * valor_unitario`).
-* **`compra_id`** (`INT`, FK) - Referência à tabela `compra`.
-* **`variacao_produto_id`** (`INT`, FK) - Referência à tabela `variacao_produto`.
+## Observações para o DER
 
----
-
-### 2.5. Vendas e Trocas
-
-#### `venda`
-Registra as operações de venda do sistema.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador único da venda.
-* **`data_hora`** (`DATETIME`) - Data e hora de conclusão da venda.
-* **`subtotal`** (`DECIMAL(10,2)`) - Soma dos valores dos itens antes do desconto.
-* **`desconto`** (`DECIMAL(10,2)`) - Valor total de desconto aplicado.
-* **`valor_total`** (`DECIMAL(10,2)`) - Valor final cobrado.
-* **`forma_pagamento`** (`VARCHAR(50)`) - Forma de pagamento utilizada.
-* **`usuario_id`** (`INT`, FK) - Operador/Usuário que realizou a venda.
-* **`cliente_id`** (`INT`, FK, Nullable) - Cliente associado à venda.
-
-#### `item_venda`
-Itens vendidos na transação.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador do item da venda.
-* **`quantidade`** (`INT`) - Quantidade vendida.
-* **`preco_unitario`** (`DECIMAL(10,2)`) - Valor cobrado por unidade.
-* **`subtotal`** (`DECIMAL(10,2)`) - Subtotal do item.
-* **`tipo`** (`VARCHAR(50)`) - Classificação do item no contexto da venda.
-* **`venda_id`** (`INT`, FK) - Referência à tabela `venda`.
-* **`variacao_produto_id`** (`INT`, FK) - Referência à tabela `variacao_produto`.
-
-#### `troca`
-Registra a solicitação de troca de itens de uma venda.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador da troca.
-* **`data`** (`DATE`) - Data da solicitação de troca.
-* **`diferenca_preco`** (`DECIMAL(10,2)`) - Valor de diferença a pagar ou devolver.
-* **`possui_etiqueta`** (`TINYINT(1)`) - Se o produto trocado possui etiqueta intacta.
-* **`esta_manchado_ou_lavado`** (`TINYINT(1)`) - Validação de integridade do item retornado.
-* **`venda_id`** (`INT`, FK) - Venda original associada.
-
-#### `item_troca`
-Lista os itens devolvidos/substituídos durante a troca.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador do item trocado.
-* **`quantidade`** (`INT`) - Quantidade devolvida/trocada.
-* **`troca_id`** (`INT`, FK) - Referência à tabela `troca`.
-* **`variacao_produto_id`** (`INT`, FK) - Referência à variação do produto devolvido.
-
----
-
-### 2.6. Módulo Financeiro
-
-#### `debito`
-Registra pendências financeiras e fiados de clientes gerados por vendas.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador do débito.
-* **`valor`** (`DECIMAL(10,2)`) - Valor original da dívida.
-* **`status`** (`VARCHAR(50)`) - Status da dívida (ex: Pendente, Quitado, Parcial).
-* **`saldo_pendente`** (`DECIMAL(10,2)`) - Valor restante a ser pago.
-* **`venda_id`** (`INT`, FK) - Referência à tabela `venda`.
-* **`cliente_id`** (`INT`, FK) - Referência à tabela `cliente`.
-
-#### `pagamento`
-Registra o abatimento/quitação dos débitos do cliente.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador do pagamento.
-* **`valor`** (`DECIMAL(10,2)`) - Valor pago.
-* **`data_hora`** (`DATETIME`) - Data e hora do pagamento.
-* **`debito_id`** (`INT`, FK) - Referência ao registro de `debito`.
-
-#### `despesa`
-Registra custos e despesas operacionais registradas pelos usuários.
-* **`id`** (`INT`, PK, Auto-increment) - Identificador da despesa.
-* **`descricao`** (`VARCHAR(255)`) - Descrição da despesa.
-* **`valor`** (`DECIMAL(10,2)`) - Valor total da despesa.
-* **`data`** (`DATE`) - Data do vencimento/pagamento.
-* **`categoria`** (`VARCHAR(100)`) - Categoria da despesa (ex: Aluguel, Luz, Fornecedores).
-* **`usuario_id`** (`INT`, FK) - Usuário que lançou a despesa.
-
----
-
-## 3. Relacionamentos e Cardinalidade
-
-| Tabela Origem | Tabela Destino | Cardinalidade | Descrição |
-| :--- | :--- | :---: | :--- |
-| `categoria` | `produto` | 1 : N | Uma categoria engloba múltiplos produtos. |
-| `produto` | `variacao_produto` | 1 : N | Um produto pode ter várias variações (ex: tamanhos e cores). |
-| `variacao_produto` | `estoque` | 1 : 1 | Cada variação possui um controle único de estoque. |
-| `estoque` | `movimentacao_estoque` | 1 : N | Um estoque pode registrar diversas movimentações ao longo do tempo. |
-| `usuario` | `venda` | 1 : N | Um usuário pode realizar várias vendas. |
-| `cliente` | `venda` | 1 : N | Um cliente pode realizar várias vendas (opcional). |
-| `venda` | `item_venda` | 1 : N | Uma venda é composta por um ou mais itens. |
-| `variacao_produto` | `item_venda` | 1 : N | Uma variação de produto pode estar presente em vários itens de venda. |
-| `venda` | `troca` | 1 : N | Uma venda pode gerar uma ou mais solicitações de troca. |
-| `troca` | `item_troca` | 1 : N | Uma troca é composta por um ou mais itens trocados. |
-| `variacao_produto` | `item_troca` | 1 : N | Uma variação de produto pode constar em múltiplos itens de troca. |
-| `usuario` | `compra` | 1 : N | Um usuário pode registrar várias compras de fornecedores. |
-| `compra` | `item_compra` | 1 : N | Uma compra possui diversos itens comprados. |
-| `variacao_produto` | `item_compra` | 1 : N | Uma variação pode ser comprada em diferentes pedidos de compra. |
-| `cliente` | `debito` | 1 : N | Um cliente pode ter múltiplos débitos associados. |
-| `venda` | `debito` | 1 : N | Uma venda pode gerar um ou mais lançamentos de débito. |
-| `debito` | `pagamento` | 1 : N | Um débito pode ser pago de forma parcelada em múltiplos pagamentos. |
-| `usuario` | `despesa` | 1 : N | Um usuário registra várias despesas no sistema. |
+- Não representar `Categoria`, `VariacaoProduto`, `Estoque`, `Debito`, `Pagamento` ou `ItemTroca` como tabelas separadas sem antes alterar os models/migrations: esses nomes não correspondem à estrutura atual.
+- `Venda.saldo_devedor`, `Venda.situacao_debito`, `Cliente.saldo_devedor`, `Cliente.saldo_credito` e subtotais de itens são propriedades calculadas, não colunas persistidas.
+- O diagrama Mermaid acima é a representação editável atual no Markdown. O arquivo antigo `modelo-er.mwb` e sua exportação visual ainda precisam ser regenerados para não contradizer este documento.
+- O local de armazenamento de imagens indicado aqui é o configurado no código. A decisão de arquitetura de usar Cloudflare R2 só deve ser descrita como implementada depois de confirmar o storage ativo na hospedagem.

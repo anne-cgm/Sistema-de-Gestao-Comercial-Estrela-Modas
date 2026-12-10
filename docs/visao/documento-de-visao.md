@@ -406,3 +406,13 @@ As informações deste documento são baseadas no escopo inicial do projeto e no
 * **Objetivo:** Levantar e esclarecer informações sobre os processos atualmente realizados pela loja, identificar necessidades do negócio e detalhar os requisitos do sistema.
 
 As informações que ainda não foram validadas estão identificadas neste documento como pontos pendentes e deverão ser atualizadas conforme novas decisões forem tomadas.
+
+---
+
+## 20. Estado da solução (09/12/2026)
+
+O escopo descrito neste documento é a visão do produto, não um retrato exato de todos os campos e fluxos implementados. O README atualizado registra os módulos principais como concluídos, exceto Relatórios, que permanece em andamento. A aplicação foi publicada no Render, conforme informado pela equipe, e a arquitetura utiliza PostgreSQL no Neon.
+
+O endereço público do serviço não foi localizado no README nem nos documentos consultados. A persistência das imagens deve ser confirmada: os settings versionados usam `FileSystemStorage` em `MEDIA_ROOT`, e não configuram Cloudflare R2. O modelo de dados técnico atualizado está em [modelo-dados.md](../banco-de-dados/modelo-dados.md).
+
+As regras e a quantidade inicial de contas descritas nesta visão derivam do levantamento original. Devem permanecer identificadas como requisitos pendentes até que as responsáveis pela loja confirmem que continuam válidas.
