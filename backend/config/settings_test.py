@@ -17,6 +17,8 @@ STORAGES = {
     },
 }
 
-
-
-
+# Desliga o APM nos testes, independentemente das variáveis de ambiente
+ELASTIC_APM = {
+    **ELASTIC_APM,
+    'ENABLED': False,
+}
