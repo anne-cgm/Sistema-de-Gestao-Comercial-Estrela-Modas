@@ -1,56 +1,47 @@
-# Arquitetura do Sistema
+# Arquitetura do sistema
 
-> **Estado:** descrição da arquitetura lógica e da implantação alvo. A implantação no Render ainda está planejada, não concluída. O diagrama será produzido após a revisão deste texto.
+> **Estado:** aplicação publicada em um serviço web do Render. O backend e as páginas do frontend são servidos pela mesma aplicação Django. O banco PostgreSQL é configurado por `DATABASE_URL` e hospedado no Neon. A configuração atual do repositório ainda usa armazenamento local para arquivos de mídia; a adoção do Cloudflare R2 deve ser tratada como planejada até sua configuração ser confirmada.
 
 ## 1. Visão geral
 
-O Estrela Modas é uma aplicação web Django organizada em camadas. A interface atual é composta por páginas HTML renderizadas pelo Django, arquivos CSS e scripts JavaScript servidos pela própria aplicação. As regras de negócio, autenticação e endpoints JSON ficam no backend Django. O PostgreSQL de produção permanece no Neon; o SQLite é usado em desenvolvimento e nos testes.
+O Estrela Modas é uma aplicação web monolítica modular. O Django entrega páginas HTML renderizadas no servidor, arquivos estáticos e endpoints JSON. O navegador não executa um frontend separado. As aplicações Django em `backend/apps/` dividem responsabilidades por domínio.
 
-Frontend e backend não são aplicações independentes neste repositório. A proposta é hospedá-los juntos em um único Render Web Service: o serviço Django entrega as páginas e os arquivos da interface e também recebe as chamadas da API REST própria. Um serviço Render Static Site separado só seria necessário se a interface fosse transformada em um frontend independente.
+## 2. Componentes
 
-## 2. Camadas do sistema
+### Navegador
 
-### 2.1 Apresentação
+Apresenta os templates HTML, CSS e JavaScript servidos pelo Django. Envia formulários e chamadas assíncronas para o mesmo serviço. A autenticação usa sessão Django e as requisições protegidas contra CSRF incluem o token correspondente.
 
-- **Tecnologias:** Django Templates, HTML, CSS e JavaScript Vanilla.
-- **Responsabilidade:** apresentar as telas, receber entradas e enviar formulários ao backend. Alguns fluxos utilizam requisições assíncronas.
-- **Hospedagem alvo:** junto ao backend no Render Web Service. Os arquivos estáticos deverão ser coletados com `collectstatic` e servidos por uma solução de produção, proposta inicialmente como WhiteNoise.
+### Serviço web Django no Render
 
-### 2.2 Aplicação e regras de negócio
+Executa as páginas, regras de negócio, autenticação, autorização, APIs JSON e documentação Swagger/OpenAPI. O Dockerfile está preparado para iniciar Gunicorn na porta `$PORT`, e WhiteNoise está configurado para servir os arquivos estáticos coletados. Confirmar no painel do Render se o serviço publicado usa esse Dockerfile/comando de start.
 
-- **Tecnologias:** Python e Django.
-- **Responsabilidade:** autenticar usuários, verificar permissões, validar solicitações, executar regras comerciais, renderizar páginas e disponibilizar endpoints JSON.
-- **Hospedagem alvo:** Render Web Service, iniciado por um servidor de aplicação próprio para produção e vinculado à variável de porta `PORT`.
+### PostgreSQL no Neon
 
-### 2.3 Persistência
+Armazena os dados relacionais da aplicação. Django acessa o banco pelo ORM usando `DATABASE_URL` e conexão TLS. O navegador não acessa diretamente o banco.
 
-- **Desenvolvimento e testes:** SQLite.
-- **Produção:** PostgreSQL gerenciado no Neon, acessado pelo backend com `DATABASE_URL` e TLS.
-- **Responsabilidade:** armazenar usuários, permissões, clientes, produtos, movimentações de estoque, vendas, débitos, créditos e demais registros comerciais.
+### Mídia
 
-## 3. Hospedagem alvo
+O model de Produto possui campos de imagem e QR Code. O storage configurado no código é `FileSystemStorage`, com diretório `MEDIA_ROOT`. Render usa sistema de arquivos efêmero por padrão; portanto, a persistência de mídia entre deploys precisa de storage persistente configurado. R2 está registrado como decisão/possível destino, mas não está configurado no storage atual do repositório.
 
-O navegador acessará o endereço HTTPS do Render. O Render gerencia TLS na entrada e encaminha as requisições ao Web Service Django. A aplicação se conecta ao PostgreSQL do Neon por uma conexão criptografada independente. O navegador nunca acessa o banco diretamente.
+## 3. Publicação e ambientes
 
-O serviço poderá usar inicialmente o subdomínio `onrender.com` fornecido pelo Render; domínio próprio pode ser associado depois. O Render oferece certificados TLS gerenciados e redireciona HTTP para HTTPS. A existência do subdomínio e HTTPS será confirmada após criar e configurar o serviço no painel.
+- **Produção:** Render Web Service, HTTPS gerenciado pela plataforma, Gunicorn e WhiteNoise; PostgreSQL no Neon.
+- **Desenvolvimento local:** Django com SQLite por padrão quando `DATABASE_URL` não está definida; Docker Compose publica a porta 8000 e usa `runserver`.
+- **Configuração de produção:** variáveis de ambiente como `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` e `DATABASE_URL`. Não registrar valores secretos na documentação.
+- **CI/CD:** consultar `.github/workflows/` para a configuração efetivamente vigente. A existência de workflows de contêiner não significa que o serviço público do Render seja implantado por eles.
 
-A descrição detalhada do estado atual, dos componentes físicos, das decisões pendentes e da implantação alvo está em [Arquitetura física do sistema](arquitetura-fisica.md).
+## 4. APIs e documentação
 
-A identificação e a justificativa dos padrões que aparecem no código estão em [Padrões de projeto](padroes-de-projeto.md).
+A API própria usa views tradicionais do Django e `JsonResponse`; não utiliza Django REST Framework. A especificação mantida está em [OpenAPI](../api/openapi.yaml), e o contrato, autenticação e comando de atualização estão em [documentação da API](../api/contrato-api.md). O Djo disponibiliza a interface Swagger.
 
-## 4. Publicação e ambientes
+## 5. Diagramas
 
-- **CI atual:** GitHub Actions executa testes JavaScript e a verificação de build; ainda não executa os testes Django.
-- **CD atual:** publica imagem no GHCR e tenta atualizar Docker Compose em um runner auto-hospedado Windows.
-- **CD alvo:** conectar o repositório e a branch aprovada ao Render para construir e publicar o Web Service. O workflow atual deverá ser adaptado para não tratar o runner Windows como o host público.
-- **Configuração de produção:** definir `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECRET_KEY` e `DATABASE_URL` nas variáveis protegidas do serviço Render.
+- [Diagrama de arquitetura editável](arquitetura.drawio) e sua exportação PNG devem ser revisados para refletir Render, Neon, Django e o estado real de armazenamento de mídia.
+- O diagrama UML de sequência de um fluxo de negócio continua pendente de inclusão.
 
-## 5. Arquivos de mídia e operação
+## 6. Documentos relacionados
 
-As fotos de produtos e os QR Codes serão armazenados em bucket privado do Cloudflare R2. O banco guardará o caminho/chave e os metadados do objeto, não o conteúdo binário nem uma URL assinada temporária. O Django fornecerá links pré-assinados de curta duração quando o navegador precisar acessar uma mídia. O R2 será o armazenamento persistente, pois o sistema de arquivos padrão do serviço Render é efêmero.
-
-As decisões de hospedagem e mídia estão registradas; sua implementação exige configurar os arquivos estáticos para `DEBUG=False`, servidor de aplicação de produção, migrações do banco no deploy, backup e restauração e adaptar o workflow atual de CD. Isso descreve trabalho de implantação, não decisões ainda abertas na arquitetura alvo.
-
-## 6. Diagramas
-
-Os dois diagramas serão inseridos após a revisão final: (1) o diagrama físico, com Render, Neon, R2 e comunicação HTTPS; (2) o diagrama UML de sequência, com um fluxo de negócio de ponta a ponta.
+- [Arquitetura física](arquitetura-fisica.md)
+- [Integrações](integracao.md)
+- [Padrões de projeto](padroes-de-projeto.md)

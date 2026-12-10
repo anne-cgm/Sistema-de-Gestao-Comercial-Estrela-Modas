@@ -44,7 +44,7 @@ O acesso às funcionalidades será condicionado ao perfil e às permissões atri
 
 ### RT06 — Infraestrutura
 
-A infraestrutura necessária para hospedagem, armazenamento e execução do sistema deverá ser definida de acordo com a arquitetura e as necessidades identificadas durante o desenvolvimento.
+A aplicação já está publicada no Render e utiliza PostgreSQL no Neon conforme a configuração do projeto. O endereço público, a persistência de arquivos enviados e a política de backup devem ser mantidos em documentação operacional própria e confirmados no painel da hospedagem. A configuração versionada ainda aponta os arquivos de mídia para `MEDIA_ROOT` local.
 
 ### RT07 — Requisitos de desempenho ainda não definidos
 
@@ -69,6 +69,8 @@ A classificação das despesas dependerá da definição e validação das categ
 ---
 
 ## 4. Observações
+
+RT04 (quantidade inicial de contas) e a matriz de permissões são informações do levantamento inicial, não uma contagem atual de contas em produção. Confirmar com a equipe e com a loja antes de tratá-las como limite vigente.
 
 As restrições poderão ser atualizadas conforme novas informações forem obtidas e decisões forem tomadas durante o desenvolvimento.
 

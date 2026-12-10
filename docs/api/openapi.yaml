@@ -7,10 +7,10 @@ info:
     exigem o cabeçalho X-CSRFToken. Extensões x-documentation-pending sinalizam detalhes que dependem
     de confirmação manual.
 servers:
-- url: http://127.0.0.1:8010
+- url: http://127.0.0.1:8000
   description: Ambiente local do sistema.
 - url: https://{dominio}
-  description: Ambiente publicado; substitua pelo domínio público do sistema.
+  description: Serviço publicado no Render; substitua pelo domínio HTTPS real antes de distribuir o contrato.
   variables:
     dominio:
       default: sistema.exemplo.com

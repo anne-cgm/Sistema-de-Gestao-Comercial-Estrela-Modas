@@ -1,35 +1,21 @@
-# Política de Versionamento
+# Versionamento e publicação
 
-## 1. Objetivo
+## 1. Aplicação publicada
 
-Estabelecer um padrão para identificar e controlar as versões das imagens Docker da aplicação Estrela Modas.
+A aplicação está hospedada em um Render Web Service, conforme informado pela equipe. O endereço público e a branch conectada devem ser registrados no painel operacional da equipe; não foram encontrados no README/documentos consultados. Render pode publicar a partir do repositório conectado, portanto o fluxo ativo não deve ser descrito como dependente de execução manual de uma imagem Docker no runner local.
 
-## 2. Padrão utilizado
+## 2. Versões do produto
 
-O projeto utiliza Semantic Versioning (SemVer), seguindo o formato MAJOR.MINOR.PATCH.
+O README identifica a versão do projeto como `0.3.0`. A equipe deve manter esse número alinhado ao histórico de releases e tags. Recomenda-se SemVer (`MAJOR.MINOR.PATCH`): MAJOR para incompatibilidade, MINOR para funcionalidade compatível e PATCH para correções compatíveis.
 
-- MAJOR: alterações incompatíveis com versões anteriores.
-- MINOR: adição de funcionalidades compatíveis.
-- PATCH: correções de erros e pequenos ajustes.
+## 3. Imagens Docker
 
-## 3. Identificação das imagens
+O repositório também contém Dockerfile e workflow de publicação de imagem. Tags de imagem GHCR podem ser usadas para releases ou rollback quando esse fluxo for mantido pela equipe, mas não são evidência de que o serviço público do Render esteja executando a imagem. Registrar separadamente o commit/release implantado no Render e a tag de imagem, se aplicável.
 
-Cada imagem Docker deve possuir uma tag específica de versão.
+## 4. Rollback e recuperação
 
-Exemplos:
+Rollback no Render e restauração do banco são procedimentos diferentes. Documentar e validar a operação de rollback do serviço no Render. Para dados, confirmar backup e restauração do Neon; uma versão antiga da aplicação não substitui uma cópia de segurança do banco.
 
-- estrela-modas:0.1.0
-- estrela-modas:0.2.0
-- estrela-modas:0.2.1
+## 5. Histórico
 
-## 4. Controle das versões
-
-As tags permitem identificar versões específicas da aplicação, facilitando a manutenção, a reprodução de ambientes e a recuperação de versões anteriores.
-
-## 5. Rollback
-
-Caso uma atualização apresente problemas, deve ser possível selecionar uma imagem de versão anterior e executar novamente a aplicação utilizando essa imagem.
-
-## 6. Considerações finais
-
-O versionamento permite maior controle sobre as publicações e contribui para a estabilidade e manutenção da aplicação.
+As capturas de evidência em `docs/evidencias/` podem representar o fluxo Docker/GHCR anterior. Conferir a data e o contexto antes de usá-las como evidência da implantação atual no Render.

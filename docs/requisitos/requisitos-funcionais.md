@@ -13,7 +13,7 @@
 
 Este documento apresenta os requisitos funcionais identificados para o Sistema de Gestão Comercial Estrela Moda.
 
-Os requisitos descrevem as funcionalidades que o sistema deverá disponibilizar para apoiar o gerenciamento interno da loja.
+Os requisitos abaixo mantêm a identificação funcional do escopo. Foram comparados com o código atual em dezembro de 2026; nem todos são atendidos literalmente, e a implementação não substitui a validação das regras pelas responsáveis pela loja.
 
 Os requisitos ainda sujeitos a validação deverão ser ajustados conforme novas definições forem obtidas durante o levantamento.
 
@@ -27,31 +27,31 @@ Os requisitos ainda sujeitos a validação deverão ser ajustados conforme novas
 O sistema deverá permitir ao usuário autorizado cadastrar produtos, informando seus dados de identificação e demais informações necessárias.
 
 **RF02 — Classificar produto**
-O sistema deverá permitir classificar os produtos por categoria, subcategoria e tipo.
+O sistema permite informar uma categoria textual para o produto. Subcategorias e tipos separados não existem nos models atuais e ficam fora do escopo implementado até decisão da equipe.
 
 **RF03 — Registrar características do produto**
-O sistema deverá permitir registrar características dos produtos, como material e estilo, além de outras informações técnicas definidas para o cadastro.
+O sistema permite registrar descrição, tamanho e cor no cadastro atual. Campos específicos de material e estilo não existem no model atual.
 
 **RF04 — Registrar preços do produto**
-O sistema deverá permitir registrar o preço de custo e o preço de venda dos produtos e calcular automaticamente a margem ou MVA, conforme a fórmula definida para o sistema.
+O sistema permite registrar preço de custo e preço de venda. O model não calcula margem ou MVA; a fórmula e a necessidade dessa informação dependem de validação.
 
-**RF05 — Cadastrar variações do produto**
-O sistema deverá permitir cadastrar variações de um produto, considerando informações como tamanho e cor.
+**RF05 — Cadastrar dados do produto**
+Tamanho e cor são campos do próprio produto. Não existe entidade separada de variação de produto na implementação atual.
 
-**RF06 — Identificar variação por SKU**
-O sistema deverá permitir associar um código SKU específico a cada variação de produto.
+**RF06 — Identificar produto por SKU**
+Cada produto possui SKU único, usado também na geração local do QR Code.
 
 **RF07 — Consultar produtos**
 O sistema deverá permitir pesquisar e consultar produtos cadastrados.
 
 **RF08 — Identificar produto por QR Code**
-O sistema deverá permitir identificar um produto ou variação por meio da leitura de seu QR Code.
+O sistema permite identificar um produto pelo QR Code/SKU na tela de trocas; não há variações separadas no model atual.
 
 **RF09 — Consultar informações do produto**
-O sistema deverá apresentar as informações cadastradas do produto e de suas respectivas variações.
+O sistema apresenta as informações cadastradas no produto e não possui variações separadas.
 
 **RF10 — Consultar produto por QR Code**
-O sistema deverá permitir acessar as informações do produto a partir da leitura de seu QR Code.
+O sistema deverá permitir acessar as informações do produto identificado pelo QR Code na consulta de trocas.
 
 **RF11 — Alterar dados do produto**
 O sistema deverá permitir que usuários com permissão alterem os dados dos produtos cadastrados.
@@ -59,8 +59,8 @@ O sistema deverá permitir que usuários com permissão alterem os dados dos pro
 **RF12 — Controlar disponibilidade do produto**
 O sistema deverá permitir controlar a disponibilidade dos produtos para utilização nas operações de venda.
 
-**RF13 — Adicionar produto ao PDV por meio do QR Code**
-O sistema deverá permitir que usuários autenticados e autorizados adicionem um produto ao PDV a partir de sua ficha identificada por QR Code.
+**RF13 — Adicionar produto ao carrinho por identificação**
+O fluxo de venda permite localizar/adicionar produto ao carrinho. A leitura de QR está implementada na tela de trocas; não assumir que o PDV adiciona pelo QR sem confirmar o comportamento atual dessa tela.
 
 ---
 
@@ -79,7 +79,7 @@ O sistema deverá permitir registrar saídas de produtos do estoque.
 O sistema deverá atualizar as quantidades disponíveis de acordo com as operações que movimentarem o estoque.
 
 **RF18 — Identificar estoque baixo**
-O sistema deverá identificar produtos cuja quantidade disponível seja igual ou inferior ao estoque mínimo definido pela loja, considerando inicialmente 1 unidade.
+O sistema compara a quantidade disponível com o campo `estoque_minimo` de cada produto. O valor padrão do campo no model é zero; a regra de negócio que define 1 unidade precisa ser conciliada com os cadastros e validada pela loja.
 
 ---
 
@@ -226,7 +226,13 @@ Os requisitos relacionados às permissões dos usuários também deverão ser co
 
 ---
 
-## 5. Rastreabilidade Inicial
+## 5. Estado de implementação e validação
+
+O README descreve Produtos, Estoque, Compras, Vendas, Dashboard, Clientes, Débitos, Trocas e Despesas como concluídos, e Relatórios como em andamento. Esse status é um retrato funcional do produto e deve ser atualizado quando houver mudança. Os itens acima que divergem do model (variações, material/estilo, margem/MVA e QR no PDV) são diferenças explícitas entre requisito e implementação, não funcionalidades confirmadas.
+
+Permanecem dependentes de validação de negócio: autorização de desconto, fórmula de indicadores financeiros, regras de troca e categorias de despesa. A existência de uma implementação não confirma aprovação da regra pela loja.
+
+## 6. Rastreabilidade
 
 Os requisitos funcionais deverão ser utilizados como base para a elaboração dos demais artefatos do projeto:
 

@@ -130,6 +130,8 @@ INSTALLED_APPS = [
     'apps.vendas.apps.VendasConfig',
     'apps.estoque.apps.EstoqueConfig',
     'apps.trocas.apps.TrocasConfig',
+    'djo',
+    'elasticapm.contrib.django',
 ]
 
 AUTH_USER_MODEL = 'usuarios.Usuario'
@@ -137,6 +139,7 @@ TEST_RUNNER = 'config.test_runner.AppTestDiscoverRunner'
 
 MIDDLEWARE = [
     # Wraps Djo's /openapi.json response with the maintained OpenAPI YAML.
+    'elasticapm.contrib.django.middleware.TracingMiddleware',
     'apps.core.middleware.OpenAPISpecMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
@@ -148,6 +151,14 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.usuarios.middleware.AuditoriaMiddleware',
 ]
+
+ELASTIC_APM = {
+    'SERVICE_NAME': 'estrela-modas',
+    'SERVER_URL': os.environ.get('APM_SERVER_URL', 'http://localhost:8200'),
+    'API_KEY': os.environ.get('ELASTIC_APM_API_KEY', ''),
+    'ENVIRONMENT': os.environ.get('APP_ENV', 'development'),
+    'ENABLED': os.environ.get('APM_ENABLED', 'False') == 'True',
+}
 
 ROOT_URLCONF = 'config.urls'
 
