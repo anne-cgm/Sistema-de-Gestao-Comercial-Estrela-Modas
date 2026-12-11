@@ -102,7 +102,7 @@ class PageRoutingTests(TestCase):
                 asset_path = f'estrela_modas/{script_name}'
                 self.assertRegex(
                     response.content.decode(),
-                    rf'src="/static/{re.escape(asset_path[:-3])}(?:\.[a-f0-9]+)?\.js"'
+                    rf'src="/static/{re.escape(asset_path[:-3])}(?:\.[a-f0-9]+)?\.js(?:\?[^"]*)?"'
                     )
                 self.assertIsNotNone(finders.find(asset_path))
 
