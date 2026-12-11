@@ -11,6 +11,11 @@ from apps.usuarios.permissoes import exigir_permissao
 from .forms import ProdutoForm
 from .models import Produto
 
+from urllib.error import URLError
+from urllib.request import urlopen
+
+from django.http import HttpResponse
+
 
 @login_required
 @exigir_permissao('produtos')
@@ -86,6 +91,51 @@ def produto_detalhes(request, produto_id):
     return render(request, 'estrela_modas/produto-detalhes.html', {
         'produto': produto,
     })
+
+@login_required
+@exigir_permissao('produtos')
+def visualizar_qr_code(request, produto_id):
+    produto = get_object_or_404(Produto, id=produto_id, ativo=True)
+
+    if not produto.qr_code_url:
+        return HttpResponse('QR Code não disponível.', status=404)
+
+    try:
+        with urlopen(produto.qr_code_url, timeout=10) as resposta:
+            imagem = resposta.read()
+
+    except (URLError, TimeoutError):
+        return HttpResponse(
+            'Não foi possível carregar o QR Code.',
+            status=502,
+        )
+
+    return HttpResponse(imagem, content_type='image/png')
+
+@login_required
+@exigir_permissao('produtos')
+def baixar_qr_code(request, produto_id):
+    produto = get_object_or_404(Produto, id=produto_id, ativo=True)
+
+    if not produto.qr_code_url:
+        return HttpResponse('QR Code não disponível.', status=502)
+
+    try:
+        with urlopen(produto.qr_code_url, timeout=10) as resposta:
+            imagem = resposta.read()
+
+    except (URLError, TimeoutError):
+        return HttpResponse(
+            'Não foi possível obter o QR Code agora.',
+            status=502,
+        )
+
+    response = HttpResponse(imagem, content_type='image/png')
+    response['Content-Disposition'] = (
+        f'attachment; filename="qrcode-produto-{produto.id}.png"'
+    )
+
+    return response
 
 
 @login_required
