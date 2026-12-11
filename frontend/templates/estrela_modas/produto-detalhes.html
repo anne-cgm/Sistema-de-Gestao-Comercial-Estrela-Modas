@@ -544,15 +544,13 @@
                   <strong style="color: var(--wine); font-size: 14px;">QR Code — {{ produto.sku }}</strong>
                 </div>
 
-                {% if produto.qr_code %}
+                {% if produto.qr_code_url %}
                   <div class="qr-frame">
-                    <img id="qr-imagem" src="{{ produto.qr_code.url }}" alt="QR Code {{ produto.sku }}" />
+                    <img id="qr-imagem" src="{% url 'visualizar_qr_code' produto.id %}" alt="QR Code {{ produto.sku }}"/>
                   </div>
 
                   <div class="qr-actions">
-                    <a class="button" href="{{ produto.qr_code.url }}" download="qrcode-{{ produto.sku }}.png">
-                      Baixar QR Code
-                    </a>
+                    <a class="button" href="{% url 'baixar_qr_code' produto.id %}"> Baixar QR Code </a>
                     <button type="button" class="button button--wine" onclick="imprimirEtiquetaQR()">
                       Imprimir etiqueta
                     </button>
@@ -582,14 +580,15 @@
         </form>
       </nav>
     </main>
-
     <script type="module" src="{% static 'estrela_modas/produtos.js' %}"></script>
     <script>
       function imprimirEtiquetaQR() {
         const img = document.getElementById('qr-imagem');
         if (!img) return;
-
         const janela = window.open('', '_blank', 'width=420,height=500');
+        if (!janela) {
+          alert('Permita a abertura de janelas pop-up para imprimir a etiqueta.');
+          return;}
         janela.document.write(`
           <!doctype html>
           <html lang="pt-BR">
@@ -650,9 +649,18 @@
               </div>
               <script>
                 window.onload = function () {
-                  window.print();
-                  window.onafterprint = function () { window.close(); };
+                  const imagem = document.querySelector('.etiqueta img');
+                  if (imagem.complete && imagem.naturalWidth > 0) {
+                    window.print();
+                  } else {
+                    imagem.onload = function () {
+                      window.print();
+                    };
+                  }
+                  window.onafterprint = function () {
+                    window.close();
                 };
+              };
               <\/script>
             </body>
           </html>

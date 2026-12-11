@@ -9,9 +9,11 @@ DATABASES = {
     }
 }
 
-# Nos testes, não exigir o manifesto de arquivos estáticos.
+# Configurações de armazenamento para testes
 STORAGES = {
-    **STORAGES,
+    'default': {
+        'BACKEND': 'django.core.files.storage.InMemoryStorage',
+    },
     'staticfiles': {
         'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
     },

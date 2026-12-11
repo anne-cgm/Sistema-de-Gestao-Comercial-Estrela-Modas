@@ -257,14 +257,28 @@ STATICFILES_DIRS = [
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+
 STORAGES = {
     'default': {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'access_key': os.environ.get('R2_ACCESS_KEY_ID'),
+            'secret_key': os.environ.get('R2_SECRET_ACCESS_KEY'),
+            'bucket_name': os.environ.get('R2_BUCKET_NAME'),
+            'endpoint_url': os.environ.get('R2_ENDPOINT_URL'),
+            'region_name': os.environ.get('R2_REGION', 'auto'),
+            'signature_version': 's3v4',
+            'default_acl': None,
+            'querystring_auth': True,
+            'querystring_expire': 3600,
+            'file_overwrite': False,
+        },
     },
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
     },
 }
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -294,10 +308,7 @@ DEFAULT_FROM_EMAIL = os.environ.get(
     os.environ.get('EMAIL_HOST_USER', 'noreply@estrelamodas.local'),
 )
 
-import os
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 CACHES = {
     'default': {

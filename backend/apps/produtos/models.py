@@ -1,7 +1,5 @@
 import uuid
-import qrcode
-from io import BytesIO
-from django.core.files import File
+from urllib.parse import urlencode
 from django.core.validators import MinValueValidator
 from django.db import models
 
@@ -54,15 +52,21 @@ class Produto(models.Model):
             if not Produto.objects.filter(sku=novo_sku).exists():
                 return novo_sku
 
+    @property
+    def qr_code_url(self):
+        if not self.sku:
+            return ''
+
+        parametros = urlencode({
+            'data': self.sku,
+            'size': '300x300',
+            'format': 'png',
+        })
+
+        return f'https://api.qrserver.com/v1/create-qr-code/?{parametros}'
+
     def save(self, *args, **kwargs):
         if not self.sku:
             self.sku = self.gerar_sku()
-
-        if not self.qr_code and self.sku:
-            qr = qrcode.make(self.sku)
-            buffer = BytesIO()
-            qr.save(buffer, format='PNG')
-            buffer.seek(0)
-            self.qr_code.save(f'qr_{self.sku}.png', File(buffer), save=False)
 
         super().save(*args, **kwargs)
