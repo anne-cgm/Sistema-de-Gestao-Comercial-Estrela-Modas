@@ -134,6 +134,14 @@ INSTALLED_APPS = [
     'elasticapm.contrib.django',
 ]
 
+# Djo disables its docs endpoints when DEBUG=False unless enabled explicitly.
+# The served schema is replaced by the API-only contract in docs/api/openapi.yaml.
+DJO = {
+    'ENABLED': True,
+    'DOCS_URL': '/docs',
+    'OPENAPI_URL': '/openapi.json',
+}
+
 AUTH_USER_MODEL = 'usuarios.Usuario'
 TEST_RUNNER = 'config.test_runner.AppTestDiscoverRunner'
 

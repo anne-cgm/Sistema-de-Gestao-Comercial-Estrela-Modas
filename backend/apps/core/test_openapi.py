@@ -29,6 +29,18 @@ class OpenAPISwaggerTests(SimpleTestCase):
         self.assertIn("/api/clientes/", schema["paths"])
         self.assertIn("components", schema)
 
+    def test_schema_contains_only_api_endpoints(self):
+        schema = self.client.get("/openapi.json").json()
+
+        self.assertTrue(schema["paths"])
+        self.assertTrue(
+            all(
+                path.startswith("/api/") or path == "/trocas/consultar-qr/"
+                for path in schema["paths"]
+            )
+        )
+        self.assertFalse(any(path.startswith("/admin/") for path in schema["paths"]))
+
 
 class OpenAPIRouteReconciliationTests(SimpleTestCase):
     def test_http_methods_are_read_from_django_require_decorators(self):
