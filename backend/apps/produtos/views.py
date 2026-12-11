@@ -11,8 +11,7 @@ from apps.usuarios.permissoes import exigir_permissao
 from .forms import ProdutoForm
 from .models import Produto
 
-from urllib.error import URLError
-from urllib.request import urlopen
+import requests
 
 from django.http import HttpResponse
 
@@ -92,19 +91,34 @@ def produto_detalhes(request, produto_id):
         'produto': produto,
     })
 
+
 @login_required
 @exigir_permissao('produtos')
 def visualizar_qr_code(request, produto_id):
     produto = get_object_or_404(Produto, id=produto_id, ativo=True)
 
-    if not produto.qr_code_url:
+    if not produto.sku:
         return HttpResponse('QR Code não disponível.', status=404)
 
     try:
-        with urlopen(produto.qr_code_url, timeout=10) as resposta:
-            imagem = resposta.read()
+        resposta = requests.get(
+            'https://api.qrserver.com/v1/create-qr-code/',
+            params={
+                'data': produto.sku,
+                'size': '300x300',
+                'format': 'png',
+            },
+            timeout=10,
+            allow_redirects=False,
+        )
+        resposta.raise_for_status()
 
-    except (URLError, TimeoutError):
+        if 'image/png' not in resposta.headers.get('Content-Type', ''):
+            return HttpResponse('Resposta inválida da API.', status=502)
+
+        imagem = resposta.content
+
+    except requests.RequestException:
         return HttpResponse(
             'Não foi possível carregar o QR Code.',
             status=502,
@@ -112,19 +126,34 @@ def visualizar_qr_code(request, produto_id):
 
     return HttpResponse(imagem, content_type='image/png')
 
+
 @login_required
 @exigir_permissao('produtos')
 def baixar_qr_code(request, produto_id):
     produto = get_object_or_404(Produto, id=produto_id, ativo=True)
 
-    if not produto.qr_code_url:
-        return HttpResponse('QR Code não disponível.', status=502)
+    if not produto.sku:
+        return HttpResponse('QR Code não disponível.', status=404)
 
     try:
-        with urlopen(produto.qr_code_url, timeout=10) as resposta:
-            imagem = resposta.read()
+        resposta = requests.get(
+            'https://api.qrserver.com/v1/create-qr-code/',
+            params={
+                'data': produto.sku,
+                'size': '300x300',
+                'format': 'png',
+            },
+            timeout=10,
+            allow_redirects=False,
+        )
+        resposta.raise_for_status()
 
-    except (URLError, TimeoutError):
+        if 'image/png' not in resposta.headers.get('Content-Type', ''):
+            return HttpResponse('Resposta inválida da API.', status=502)
+
+        imagem = resposta.content
+
+    except requests.RequestException:
         return HttpResponse(
             'Não foi possível obter o QR Code agora.',
             status=502,
