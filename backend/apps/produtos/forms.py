@@ -7,7 +7,7 @@ class ProdutoForm(forms.ModelForm):
     class Meta:
         model = Produto
         fields = [
-            'nome_produto', 'sku', 'categoria', 'tamanho', 'cor',
+            'nome_produto', 'categoria', 'tamanho', 'cor',
             'descricao', 'imagem',
             'preco_custo', 'preco_venda', 'quantidade_estoque', 'estoque_minimo',
         ]

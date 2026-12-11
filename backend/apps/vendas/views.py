@@ -103,12 +103,69 @@ def registrar_venda(request, linhas, cliente, forma_pagamento, aplicar_desconto=
 @exigir_permissao('vendas')
 def nova_venda(request):
     pode_descontar_valor = request.user.is_superuser
+
+    carrinho = request.session.get('carrinho_venda', {})
+    # Compatibilidade caso ainda exista formato antigo em lista na sessão
+    if isinstance(carrinho, list):
+        carrinho = {str(pid): 1 for pid in carrinho}
+
+    # 1. Adiciona produto vindo pela URL (?produto=ID&qtd=1), pelo catálogo ou pelo popup
+    produto_id = request.GET.get('produto')
+    if produto_id and produto_id.isdigit():
+        pid = int(produto_id)
+        qtd_param = request.GET.get('qtd', '1')
+        qtd = int(qtd_param) if qtd_param.isdigit() and int(qtd_param) > 0 else 1
+
+        produto = Produto.objects.filter(pk=pid, ativo=True, quantidade_estoque__gt=0).first()
+        if produto:
+            chave = str(pid)
+            atual = int(carrinho.get(chave, 0))
+            nova_qtd = min(atual + qtd, produto.quantidade_estoque)
+            carrinho[chave] = nova_qtd
+            request.session['carrinho_venda'] = carrinho
+            request.session.modified = True
+
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'ok': True,
+                'total_itens': sum(int(v) for v in carrinho.values()),
+                'qtd_produto': carrinho.get(str(pid), 0),
+                'produto': produto.nome_produto if produto else '',
+            })
+        return redirect('nova_venda')
+
+    # 2. Remove um produto específico do carrinho (?remover=ID)
+    remover_id = request.GET.get('remover')
+    if remover_id and remover_id.isdigit():
+        chave = str(int(remover_id))
+        if chave in carrinho:
+            del carrinho[chave]
+            request.session['carrinho_venda'] = carrinho
+            request.session.modified = True
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'ok': True})
+        return redirect('nova_venda')
+
+    # 3. Limpa todos os itens da sessão (?limpar=1)
+    if request.GET.get('limpar') == '1':
+        request.session.pop('carrinho_venda', None)
+        return redirect('nova_venda')
+
+    itens_initial = (
+        [{'produto': int(pid), 'quantidade': int(qtd)} for pid, qtd in carrinho.items() if str(pid).isdigit()]
+        if carrinho else None
+    )
+
     form = VendaForm(
         request.POST or None,
         usuario=request.user,
         initial={'cliente': request.GET.get('cliente')},
     )
-    itens_formset = ItemVendaFormSet(request.POST or None, prefix='itens')
+    itens_formset = ItemVendaFormSet(
+        request.POST or None,
+        prefix='itens',
+        initial=None if request.method == 'POST' else itens_initial,
+    )
 
     if request.method == 'POST' and form.is_valid() and itens_formset.is_valid():
         linhas = [
@@ -135,6 +192,7 @@ def nova_venda(request):
             except ValidationError as erro:
                 form.add_error(None, erro.message)
             else:
+                request.session.pop('carrinho_venda', None)
                 messages.success(request, 'Venda registrada e estoque atualizado.')
                 return redirect('nova_venda')
 
@@ -142,12 +200,27 @@ def nova_venda(request):
     if request.method == 'POST' and request.POST.get('cliente', '').isdigit():
         cliente_inicial = Cliente.objects.filter(pk=request.POST['cliente']).first()
 
+    ids_carrinho = [int(pid) for pid in carrinho.keys() if str(pid).isdigit()]
+    produtos_carrinho = Produto.objects.filter(pk__in=ids_carrinho, ativo=True)
+    mapa_produtos = {p.pk: p for p in produtos_carrinho}
+    itens_carrinho = [
+        {
+            'produtoId': mapa_produtos[int(pid)].pk,
+            'nome': mapa_produtos[int(pid)].nome_produto,
+            'preco': float(mapa_produtos[int(pid)].preco_venda),
+            'quantidade': min(int(qtd), mapa_produtos[int(pid)].quantidade_estoque),
+        }
+        for pid, qtd in carrinho.items()
+        if int(pid) in mapa_produtos
+    ]
+
     return render(request, 'estrela_modas/nova_venda.html', {
         'form': form,
         'itens_formset': itens_formset,
         'vendas_recentes': Venda.objects.select_related('cliente')[:5],
         'cliente_inicial': cliente_inicial,
         'pode_descontar_valor': pode_descontar_valor,
+        'itens_carrinho': itens_carrinho,
     })
 
 

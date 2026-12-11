@@ -67,4 +67,4 @@ class ItemVendaForm(forms.Form):
         return dados
 
 
-ItemVendaFormSet = formset_factory(ItemVendaForm, extra=5, max_num=12, validate_max=True)
+ItemVendaFormSet = formset_factory(ItemVendaForm, extra=12, max_num=12, validate_max=True)

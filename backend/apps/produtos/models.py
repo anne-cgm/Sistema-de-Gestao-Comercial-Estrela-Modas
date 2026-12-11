@@ -1,3 +1,4 @@
+import uuid
 import qrcode
 from io import BytesIO
 from django.core.files import File
@@ -7,7 +8,7 @@ from django.db import models
 
 class Produto(models.Model):
     nome_produto = models.CharField(max_length=160)
-    sku = models.CharField(max_length=64, unique=True)
+    sku = models.CharField(max_length=64, unique=True, blank=True)
     categoria = models.CharField(max_length=80, blank=True)
     tamanho = models.CharField(max_length=24, blank=True)
     cor = models.CharField(max_length=48, blank=True)
@@ -34,11 +35,34 @@ class Produto(models.Model):
     def estoque_baixo(self):
         return self.quantidade_estoque <= self.estoque_minimo
 
+    def gerar_sku(self):
+        iniciais_nome = ''.join(c for c in self.nome_produto[:3].upper() if c.isalnum()) or 'PRD'
+        tam = ''.join(c for c in self.tamanho[:3].upper() if c.isalnum())
+        cor = ''.join(c for c in self.cor[:3].upper() if c.isalnum())
+
+        partes = ['EM', iniciais_nome]
+        if tam:
+            partes.append(tam)
+        if cor:
+            partes.append(cor)
+
+        base = '-'.join(partes)
+
+        while True:
+            sufixo = uuid.uuid4().hex[:4].upper()
+            novo_sku = f'{base}-{sufixo}'
+            if not Produto.objects.filter(sku=novo_sku).exists():
+                return novo_sku
+
     def save(self, *args, **kwargs):
+        if not self.sku:
+            self.sku = self.gerar_sku()
+
         if not self.qr_code and self.sku:
             qr = qrcode.make(self.sku)
             buffer = BytesIO()
             qr.save(buffer, format='PNG')
             buffer.seek(0)
             self.qr_code.save(f'qr_{self.sku}.png', File(buffer), save=False)
+
         super().save(*args, **kwargs)

@@ -527,6 +527,14 @@
                     <p class="description-text" style="color: var(--muted);">Nenhuma descrição cadastrada para este produto.</p>
                   {% endif %}
                 </div>
+
+                {% if produto.quantidade_estoque > 0 %}
+                  <div style="margin-top: 16px;">
+                    <a class="button" href="{% url 'nova_venda' %}?produto={{ produto.id }}" style="width: 100%; justify-content: center;">
+                      ＋ Adicionar à venda
+                    </a>
+                  </div>
+                {% endif %}
               </article>
 
               <!-- Card do QR Code com Download e Impressão -->
